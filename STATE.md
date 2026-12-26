@@ -58,14 +58,25 @@ this project starts here.
   slip through; INFO-level "unusual global" is the safety net, not a
   guarantee.
 
+- **M04 ollama-verify + Markdown report** (2026-12-26):
+  `ollama_verify.py` (manifest walk, per-layer size + SHA-256 re-hash,
+  OV-001..004, orphan-blob accounting, `--model` filter; strictly read-only,
+  chunked streaming, TTY-gated progress) + `render_markdown()` + `scan --md`
+  + `ollama-verify` subcommand. **Tests: 74 passed** (2026-12-26). Real-run
+  validation on the owner's store `/mnt/storage/Ollama` (read-only):
+  **7 models, 29 layers, all hashes + sizes match → CLEAN, exit 0** in 52 s
+  (~70 GiB hashed); 7 orphan blobs counted (informational). Full fixture
+  scan with JSON+MD: 23 files, exit 1 as expected (6 CRITICAL / 7 HIGH are
+  the malicious fixtures). Evidence:
+  `docs/handoffs/mission-04-ollama-verify.md`.
+
 ## Next (priority order)
 
-1. **M04** — Ollama manifest↔blob SHA-256 verification (`ollama-verify`
-   subcommand) + Markdown report + real-store validation run on
-   `/mnt/storage/Ollama` (read-only). Mission:
-   `docs/handoffs/mission-04-ollama-verify.md`.
-2. Post-M04: README rewrite, AGENTS.md/STATE.md refresh, then Phase-2
-   planning (behavioral backdoor probing, HF-repo batch scanning).
+1. **README rewrite** — the stub from M00 no longer matches reality
+   (commands, checks catalog, exit codes, scope caveats).
+2. **Phase-2 planning** with the owner: behavioral backdoor probing
+   (out of scope for v1 — needs a decision), HF-repo batch scanning,
+   H5/ONNX audits (format detectors exist, no audit modules yet).
 
 ## Registers & history
 

@@ -88,6 +88,30 @@ def cmd_identify(args: argparse.Namespace) -> int:
     return exit_code_for(results)
 
 
+def _write_outputs(args: argparse.Namespace, results: list) -> None:
+    import json
+    import os
+
+    from .report import render_markdown
+
+    if args.out:
+        parent = os.path.dirname(os.path.abspath(args.out))
+        os.makedirs(parent, exist_ok=True)
+        dump_json(results_to_json(results, __version__), args.out)
+        if not getattr(args, "quiet", False):
+            print(f"report written: {args.out}")
+    md_path = getattr(args, "md", None)
+    if md_path:
+        parent = os.path.dirname(os.path.abspath(md_path))
+        os.makedirs(parent, exist_ok=True)
+        with open(md_path, "w", encoding="utf-8") as fh:
+            fh.write(render_markdown(results, __version__))
+        if not getattr(args, "quiet", False):
+            print(f"markdown report written: {md_path}")
+    if getattr(args, "json", False):
+        print(json.dumps(results_to_json(results, __version__), indent=2))
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
     hash_mode = "force" if args.hash else "off"
     targets = collect_targets(args.paths)
@@ -97,18 +121,59 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
     if not args.quiet:
         print(render_console(results, quiet=args.quiet))
-    if args.out:
-        import os
+    _write_outputs(args, results)
+    return exit_code_for(results)
 
-        parent = os.path.dirname(os.path.abspath(args.out))
-        os.makedirs(parent, exist_ok=True)
-        dump_json(results_to_json(results, __version__), args.out)
+
+def cmd_ollama_verify(args: argparse.Namespace) -> int:
+    import os
+
+    from .ollama_verify import verify_store
+    from .report import render_console, render_markdown
+
+    store = args.store or os.environ.get("OLLAMA_MODELS") or os.path.expanduser("~/.ollama/models")
+    try:
+        results, summary = verify_store(store, only=args.model, progress=not args.quiet)
+    except FileNotFoundError as exc:
+        print(f"weighthound error: {exc}", file=sys.stderr)
+        return 2
+
+    if not args.quiet:
+        print(render_console(results, quiet=args.quiet))
+        print(
+            f"store: {store} — models checked: {summary.models_checked}, "
+            f"layers hashed: {summary.layers_checked}, orphan blobs: {summary.blobs_orphaned}"
+        )
+    if args.out:
+        dump_json(
+            {
+                "tool": "weighthound",
+                "tool_version": __version__,
+                "command": "ollama-verify",
+                "store_summary": summary.to_dict(),
+                **results_to_json(results, __version__),
+            },
+            args.out,
+        )
         if not args.quiet:
             print(f"report written: {args.out}")
-    if args.json:
-        import json
+    if args.md:
+        import os as _os
 
-        print(json.dumps(results_to_json(results, __version__), indent=2))
+        parent = _os.path.dirname(_os.path.abspath(args.md))
+        _os.makedirs(parent, exist_ok=True)
+        with open(args.md, "w", encoding="utf-8") as fh:
+            fh.write(
+                render_markdown(
+                    results, __version__,
+                    extra={"store": summary.store,
+                           "models_checked": summary.models_checked,
+                           "layers_hashed": summary.layers_checked,
+                           "orphan_blobs": summary.blobs_orphaned},
+                )
+            )
+        if not args.quiet:
+            print(f"markdown report written: {args.md}")
     return exit_code_for(results)
 
 
@@ -132,9 +197,21 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("paths", nargs="+", help="files or directories")
     sp.add_argument("--hash", action="store_true", help="also compute SHA-256 (slow on big files)")
     sp.add_argument("--out", help="write JSON report to this path")
+    sp.add_argument("--md", help="write Markdown report to this path")
     sp.add_argument("--json", action="store_true", help="print JSON report to stdout")
     sp.add_argument("-q", "--quiet", action="store_true", help="one line per finding")
     sp.set_defaults(func=cmd_scan)
+
+    ov = sub.add_parser(
+        "ollama-verify",
+        help="verify Ollama store blobs against manifest digests (read-only)",
+    )
+    ov.add_argument("--store", help="ollama models dir (default: $OLLAMA_MODELS or ~/.ollama/models)")
+    ov.add_argument("--model", help="only verify this model (NAME or NAME:TAG)")
+    ov.add_argument("--out", help="write JSON report to this path")
+    ov.add_argument("--md", help="write Markdown report to this path")
+    ov.add_argument("-q", "--quiet", action="store_true")
+    ov.set_defaults(func=cmd_ollama_verify)
     return p
 
 

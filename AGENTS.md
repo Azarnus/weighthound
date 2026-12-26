@@ -25,8 +25,8 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m pytest tests/ -q` — test suite (N documented in STATE.md; re-read the count from output, never from memory)
 - `.venv/bin/python scripts/make_fixtures.py` — regenerates `tests/fixtures/generated/` (safe: fixtures are created, never executed)
 - `.venv/bin/python -m weighthound identify <file>` — format + size + SHA-256 of one file
-- `.venv/bin/python -m weighthound scan <file-or-dir>...` — full static audit, JSON + Markdown report
-- (planned M04) `ollama-verify` — blob↔manifest integrity check; not implemented yet
+- `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error
+- `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
 
 ## Hard rules (enforced by the owner, not by tooling)
 
@@ -49,7 +49,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 
 ## Current state (date-stamped 2026-12-26)
 
-- Bootstrap complete: repo, .gitignore, AGENTS.md, STATE.md (commit d148ff9).
-- M01 (core + identify + CLI) in progress — see STATE.md and docs/handoffs/.
-- No audit modules implemented yet; do not claim capabilities that are not
+- M00–M04 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+  ollama-verify + Markdown reports). **Tests: 74 passed.** See STATE.md —
+  it is the single source of truth; do not claim capabilities that are not
   in the tree. Re-audit this section after any long pause.

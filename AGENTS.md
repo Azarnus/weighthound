@@ -1,0 +1,55 @@
+# AGENTS.md — weighthound
+
+Instructions for AI agents working in this repository (auto-loaded by OpenCode
+and other AGENTS.md-compatible tools on every request).
+
+## What this project is
+
+`weighthound` is a static security auditor for open-weight model files
+(GGUF, safetensors, PyTorch pickle, H5, ONNX) and for Ollama model stores.
+It detects malicious content — pickle RCE payloads, GGUF parser-exploit
+anomalies, hostile Jinja2 chat templates, tampered blobs — **without ever
+loading or executing a model**. Pure-Python stdlib at runtime (zero deps);
+Python for tests. Local-first: everything runs on the owner's machine.
+
+## Document map — who is the source of truth
+
+| File | Role |
+|---|---|
+| `AGENTS.md` | This file — agent instructions. |
+| `STATE.md` | **The single mutable source of truth.** Update per mission. **Never create parallel status files.** |
+| `docs/handoffs/` | One mission file per mission; never rewrite a finished one. |
+
+## Commands (verified 2026-12-26)
+
+- `.venv/bin/python -m pytest tests/ -q` — test suite (N documented in STATE.md; re-read the count from output, never from memory)
+- `.venv/bin/python scripts/make_fixtures.py` — regenerates `tests/fixtures/generated/` (safe: fixtures are created, never executed)
+- `.venv/bin/python -m weighthound identify <file>` — format + size + SHA-256 of one file
+- `.venv/bin/python -m weighthound scan <file-or-dir>...` — full static audit, JSON + Markdown report
+- `.venv/bin/python -m weighthound ollama-verify --store <ollama-dir>` — blob↔manifest integrity check
+
+## Hard rules (enforced by the owner, not by tooling)
+
+1. **The Verification Mandate:** nothing is Done until its verification
+   protocol was physically executed and the **actual output pasted** into
+   `STATE.md`. "PASS" without output is not evidence.
+2. **NEVER execute or load a model.** No `torch.load`, no `pickle.load`, no
+   `ollama run`, no model inference — ever, on any file, for any reason.
+   Static parsing only. This is the project's core law.
+3. **Owner's models are read-only.** The Ollama store (`/mnt/storage/Ollama`)
+   and `/mnt/storage/Qwen3.8-Flash-Next/**` belong to the owner and are in
+   active use. Read bytes only; never write, move, chmod, or delete anything
+   there. No `sudo`.
+4. **Stop conditions:** if a mission's STOP CONDITION is met, halt and report
+   in the state doc. Do not improvise around it.
+5. **Fixtures are synthetic and never executed.** Malicious fixtures exist to
+   be *scanned*, never *loaded* (see rule 2 — no exceptions, including tests).
+6. **Git is the audit trail:** commit per mission/phase with a descriptive
+   message. History preserves everything — including past mistakes.
+
+## Current state (date-stamped 2026-12-26)
+
+- Bootstrap complete: repo, .gitignore, AGENTS.md, STATE.md (commit d148ff9).
+- M01 (core + identify + CLI) in progress — see STATE.md and docs/handoffs/.
+- No audit modules implemented yet; do not claim capabilities that are not
+  in the tree. Re-audit this section after any long pause.

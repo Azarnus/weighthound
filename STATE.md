@@ -1,0 +1,46 @@
+# STATE.md — weighthound
+
+**The single source of truth.** Created 2026-12-26. No predecessor doc —
+this project starts here.
+
+## Where things stand
+
+- **Active / dormant since:** active 2026-12-26 (bootstrap day).
+- **Version:** v0 (pre-alpha; no tagged release).
+- **Tests:** see "Done" section — count only what pytest actually printed.
+- **Core law:** never load/execute a model; static inspection only.
+
+## 🔴 Critical caveats (read before making any status claim)
+
+1. Behavioral backdoor detection (sleeper agents) is **out of scope for v1**
+   — a static file auditor cannot see it. Any claim of "detects malicious
+   models" must be qualified: file-level threats only (pickle RCE, parser
+   anomalies, hostile templates, tampered blobs).
+2. The 92 GB quant at `/mnt/storage/Qwen3.8-Flash-Next/` has a non-standard
+   shard layout (33 parts, shard tensor counts looked odd in a raw header
+   peek) — do not assume llama.cpp split semantics; parse and report facts.
+
+## Done (verified against code, date)
+
+- **Bootstrap** (2026-12-26): repo init, .gitignore, README stub —
+  evidence: root commit `d148ff9`, `git log --oneline` output in
+  `docs/handoffs/mission-00-bootstrap.md`.
+
+## Next (priority order)
+
+1. **M01** — core package: findings model, `identify`, CLI skeleton, report
+   (JSON), fixture generator, pytest suite. Mission: `docs/handoffs/mission-01-core-identify.md`.
+2. **M02** — GGUF parser + audit (header/KV/tensor consistency, chat-template
+   SSTI scan, split-shard awareness) + validation on real read-only files.
+3. **M03** — pickle static opcode scan + safetensors header audit.
+4. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
+   real-store validation run.
+
+## Registers & history
+
+- **Defect register:** none yet.
+- **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
+  English (project may be published).
+- **Handoff history:** `docs/handoffs/` — one file per mission, never
+  rewritten once finished.
+- **Incidents:** none yet.

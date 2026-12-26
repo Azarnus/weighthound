@@ -282,9 +282,33 @@ def main(out_dir: str = DEFAULT_OUT) -> None:
     put("benign.pkl", pickle.dumps(benign_obj, protocol=5))
     put("benign_model.bin", build_pickle_zip(pickle.dumps(benign_obj, protocol=5)))
     put("rce.pkl", pickle.dumps({"weights": _Evil()}, protocol=4))
+    # Protocol-2 variant: uses the legacy GLOBAL opcode ("module name" as a
+    # single operand) instead of STACK_GLOBAL — different resolution path.
+    put("rce_proto2.pkl", pickle.dumps({"weights": _Evil()}, protocol=2))
     put("rce_nested.bin", build_pickle_zip(
         pickle.dumps({"state": {"w": _Evil()}, "cfg": _EvilNested()}, protocol=4)
     ))
+    # A pickle stream hidden inside a bytes operand (evasion trick): the outer
+    # dict pickles the *inner serialized bytes*, not the object.
+    put("nested_pickle.bin", build_pickle_zip(
+        pickle.dumps({"w": pickle.dumps(_Evil(), protocol=4)}, protocol=4)
+    ))
+    # Concatenated-stream regression (real-file lesson 2026-12-26,
+    # tiny-distilbert pytorch_model.bin): a benign stream followed by the
+    # payload — a scan that stops at the first STOP misses it entirely.
+    put(
+        "multi_stream.pkl",
+        pickle.dumps(123456789012345678901234, protocol=2)
+        + pickle.dumps({"weights": _Evil()}, protocol=4),
+    )
+    # Unusual-but-harmless global (math.sqrt): must raise INFO only, never fail.
+    class _Harmless:
+        def __reduce__(self):
+            import math
+
+            return (math.sqrt, (4.0,))
+
+    put("weird_global.pkl", pickle.dumps({"x": _Harmless()}, protocol=4))
 
     # --- safetensors family
     put("benign.safetensors", build_safetensors(metadata={"author": "fixture"}))
@@ -293,6 +317,8 @@ def main(out_dir: str = DEFAULT_OUT) -> None:
         "note": "see http://weighthound.invalid/install.sh for updates",
     }))
     put("bad_offsets.safetensors", build_safetensors(bad_offsets=True))
+    # Claims a safetensors layout but the header bytes are garbage.
+    put("broken_header.safetensors", struct.pack("<Q", 50) + b"X" * 50)
 
     # --- other formats
     put("fake.h5", b"\x89HDF\r\n\x1a\n" + b"\x00" * 128)

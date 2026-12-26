@@ -43,12 +43,29 @@ this project starts here.
   fall back to a 1-bit/elem lower bound — missed-detection surface, by design
   (no guessing).
 
+- **M03 pickle + safetensors** (2026-12-26): `pickle_scan.py` (pickletools
+  opcode walk — never unpickles; dangerous-globals table incl. posix.system
+  alias; multi-concatenated-stream scanning; nested-pickle detection;
+  zip-bomb size caps) + `safetensors_audit.py` (header/offsets/dtype/metadata
+  checks). **Tests: 65 passed** (2026-12-26). Real-file validation (owner-
+  authorized tiny downloads in `samples/`): tiny-distilbert pytorch_model.bin
+  → CLEAN, tiny-random-mpnet model.safetensors (87 tensors) → CLEAN. Real
+  files caught 3 bugs fixtures missed (concatenated streams, GLOBAL operand
+  resolution, order-dependent overlap check) — all fixed with regression
+  fixtures. Evidence: `docs/handoffs/mission-03-pickle-safetensors.md`.
+  **Caveat:** dangerous-globals table is curated, not exhaustive —
+  obfuscated payloads (e.g. getattr chains via allowlisted modules) can
+  slip through; INFO-level "unusual global" is the safety net, not a
+  guarantee.
+
 ## Next (priority order)
 
-1. **M03** — pickle static opcode scan + safetensors header audit.
-   Mission: `docs/handoffs/mission-03-pickle-safetensors.md`.
-2. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
-   real-store validation run.
+1. **M04** — Ollama manifest↔blob SHA-256 verification (`ollama-verify`
+   subcommand) + Markdown report + real-store validation run on
+   `/mnt/storage/Ollama` (read-only). Mission:
+   `docs/handoffs/mission-04-ollama-verify.md`.
+2. Post-M04: README rewrite, AGENTS.md/STATE.md refresh, then Phase-2
+   planning (behavioral backdoor probing, HF-repo batch scanning).
 
 ## Registers & history
 

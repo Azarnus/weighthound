@@ -17,11 +17,17 @@ from . import __version__
 from .findings import Finding, ScanResult, Severity, dump_json, exit_code_for, results_to_json
 from .identify import Identity, build_identity, collect_targets
 
-# Audit modules register here as they land (M02: gguf ✓, M03: pickle/safetensors).
-# Signature: (path: str, identity: Identity) -> list[Finding]
+# Audit modules register here as they land (M02: gguf ✓, M03: pickle ✓ +
+# safetensors ✓). Signature: (path: str, identity: Identity) -> list[Finding]
 from .gguf_audit import audit_gguf
+from .pickle_scan import audit_pickle
+from .safetensors_audit import audit_safetensors
 
-AUDITS: list[Callable[[str, Identity], list[Finding]]] = [audit_gguf]
+AUDITS: list[Callable[[str, Identity], list[Finding]]] = [
+    audit_gguf,
+    audit_pickle,
+    audit_safetensors,
+]
 
 
 def _scan_file(path: str, hash_mode: str) -> ScanResult:

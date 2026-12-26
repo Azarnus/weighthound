@@ -49,7 +49,8 @@ Python for tests. Local-first: everything runs on the owner's machine.
 
 ## Current state (date-stamped 2026-12-26)
 
-- M00–M04 complete (bootstrap, core, GGUF audit, pickle+safetensors,
-  ollama-verify + Markdown reports). **Tests: 74 passed.** See STATE.md —
-  it is the single source of truth; do not claim capabilities that are not
-  in the tree. Re-audit this section after any long pause.
+- M00–M05 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+  ollama-verify + Markdown reports, HDF5+ONNX audits). **Tests: 91
+  passed.** See STATE.md — it is the single source of truth; do not claim
+  capabilities that are not in the tree. Re-audit this section after any
+  long pause.

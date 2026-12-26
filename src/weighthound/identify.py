@@ -124,7 +124,7 @@ def detect_format(path: str) -> tuple[str | None, str]:
         return "safetensors", detail
 
     if head[:8] == b"\x89HDF\r\n\x1a\n":
-        return "hdf5", "HDF5 magic (Keras .h5 family; deep audit not implemented)"
+        return "hdf5", "HDF5 signature (Keras .h5 family)"
 
     if head[:2] in (b"\x80\x02", b"\x80\x03", b"\x80\x04", b"\x80\x05"):
         return "pickle", f"raw pickle stream, protocol {head[1]}"

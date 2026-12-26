@@ -74,11 +74,28 @@ this project starts here.
   catalog (verified by grepping check_ids from the tree, not memory),
   install/usage, exit codes, honest scope limits. Commit follows this edit.
 
+- **M05 HDF5 + ONNX audits** (2026-12-26): `onnx_audit.py` (stdlib protobuf
+  wire-format walker — ranges only, never copies payloads; ModelProto field
+  numbers pinned to onnx.proto + empirical anchor on a real CNTK file;
+  ONNX-001..005) + `h5_audit.py` (superblock v0/v2/v3 parsing — layouts
+  pinned to the HDF5 File Format Specification v4.0 AND cross-checked
+  against real h5py-generated files; v1 deliberately limited: no anchor
+  obtainable; printable-run-guarded string sweep; HDF5-001..006).
+  **Tests: 91 passed** (2026-12-26). Real-file validation: real 26 KB
+  tiny-mnist.onnx + real HDF5 probes (v0 + v2 superblocks) → all CLEAN,
+  exit 0. Notable findings: HDF5 2.0 (bundled in h5py 3.16) defaults to
+  the classic v0 superblock; v0's 4-byte consistency flag confirmed by
+  EOF-address-exact-file-size alignment. Dev-only dep added: h5py (runtime
+  stays stdlib-only). Evidence: `docs/handoffs/mission-05-h5-onnx.md`.
+  **Caveat:** the ONNX walker audits top-level fields + graph name/doc +
+  opsets + metadata only — it does not descend into nodes/initializers;
+  a payload hidden deep inside a TensorProto raw_data field is not seen.
+
 ## Next (priority order)
 
 1. **Phase-2 planning** with the owner: behavioral backdoor probing
    (out of scope for v1 — needs a decision), HF-repo batch scanning,
-   H5/ONNX audits (format detectors exist, no audit modules yet).
+   deeper ONNX descent (nodes/initializers) if wanted.
 2. Optional polish: `weighthound scan` progress output for large
    directories; man-style `--help` epilog with examples.
 

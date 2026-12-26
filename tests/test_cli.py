@@ -39,8 +39,8 @@ def test_scan_over_fixture_dir(capsys, fixtures_dir, tmp_path):
     assert rc == 1
     assert os.path.exists(out_json)
     report = json.loads(open(out_json).read())
-    # 23 model-like fixtures (not_a_model.txt and README.txt excluded)
-    assert report["summary"]["files_scanned"] == 23
+    # 31 model-like fixtures (not_a_model.txt and README.txt excluded)
+    assert report["summary"]["files_scanned"] == 31
     assert report["summary"]["exit_code"] == 1
     fmts = {f["identity"]["format"] for f in report["files"]}
     assert {"gguf", "pytorch-zip", "pickle", "safetensors", "hdf5"} <= fmts

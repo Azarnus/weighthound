@@ -70,13 +70,17 @@ this project starts here.
   the malicious fixtures). Evidence:
   `docs/handoffs/mission-04-ollama-verify.md`.
 
+- **README rewrite** (2026-12-26): full public-facing README — checks
+  catalog (verified by grepping check_ids from the tree, not memory),
+  install/usage, exit codes, honest scope limits. Commit follows this edit.
+
 ## Next (priority order)
 
-1. **README rewrite** — the stub from M00 no longer matches reality
-   (commands, checks catalog, exit codes, scope caveats).
-2. **Phase-2 planning** with the owner: behavioral backdoor probing
+1. **Phase-2 planning** with the owner: behavioral backdoor probing
    (out of scope for v1 — needs a decision), HF-repo batch scanning,
    H5/ONNX audits (format detectors exist, no audit modules yet).
+2. Optional polish: `weighthound scan` progress output for large
+   directories; man-style `--help` epilog with examples.
 
 ## Registers & history
 

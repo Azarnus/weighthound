@@ -1,5 +1,90 @@
 # weighthound
 
-Static auditor for open-weight model files. Never loads or executes models.
+**Static security auditor for open-weight model files.** It reads bytes —
+never loads, unpickles, or executes anything. No model ever runs on your
+machine because of weighthound.
 
-Bootstrap commit per agent-standards: repo + .gitignore only, no code yet.
+Model downloads are a supply-chain risk: PyTorch `.bin` files are pickle
+streams (arbitrary code execution on load), GGUF files have a history of
+parser-exploit CVEs, and chat templates are Jinja2 (server-side template
+injection surface). weighthound inspects all of this statically and tells
+you what is in the file before anything ever loads it.
+
+- **Zero dependencies** — pure Python stdlib at runtime (a feature, not an
+  oversight: an auditor that needs a fat dependency tree is a bad joke).
+- **Local-first** — runs entirely on your machine; nothing is uploaded.
+- **Read-only** — never writes to, moves, or modifies scanned files.
+
+## What it checks
+
+| Format | Checks |
+|---|---|
+| **GGUF** | `GGUF-001` header parse failure · `GGUF-002` empty/absurd tensor counts · `GGUF-003` tensor offset beyond data section · `GGUF-004` declared size/dims beyond file (CWE-190 class, exact per-ggml-type sizes pinned to the llama.cpp source) · `GGUF-005` header layout oddity · `GGUF-006` provenance notes (incl. split-shard awareness) · `GGUF-007` Jinja2 SSTI in `chat_template` (`__globals__`, `|attr`, shell-exec references, base64 blobs) · `GGUF-008` metadata URLs and `curl\|sh` strings |
+| **Pickle / PyTorch `.bin`** | Opcode-level walk via `pickletools` (a parser, never an executor): `PICKLE-001` dangerous global references (`os.system`/`posix.system`, `subprocess`, `builtins.eval`/`exec`, `socket`, `ctypes`, …) with a curated allowlist for known torch/numpy globals · `PICKLE-002` nested pickle streams hidden in bytes operands · `PICKLE-003` URL / download-and-execute / long-base64 strings · `PICKLE-004` truncated, oversized, or unreadable streams. Handles legacy concatenated-stream files and zip containers, with zip-bomb size caps. |
+| **safetensors** | `ST-001` impossible/invalid JSON header · `ST-002` malformed entries, offsets beyond EOF, overlapping data regions · `ST-003` unknown dtype · `ST-004` absurd shapes, negative dims, metadata URL/command strings · `ST-005` bloated `__metadata__` |
+| **Ollama store** | `ollama-verify` re-hashes every blob and compares against manifest digests: `OV-001` missing blob · `OV-002` size mismatch · `OV-003` hash mismatch (possible tampering, CRITICAL) · `OV-004` broken manifest. Orphan blobs are counted, not accused. |
+| **HDF5 / ONNX / zip** | Format detection and identification only — no audit module yet. |
+
+Exit codes (ClamAV-style): **0** clean · **1** findings at or above the
+fail threshold (MEDIUM) · **2** scan error.
+
+## Install
+
+Requires Python ≥ 3.11.
+
+```sh
+git clone https://github.com/<you>/weighthound && cd weighthound
+python -m venv .venv && .venv/bin/pip install -e .
+```
+
+## Usage
+
+```sh
+# what is this file? (magic bytes, size, SHA-256)
+weighthound identify model.gguf
+
+# full static audit of files or directories
+weighthound scan ~/Downloads/models/ --out report.json --md report.md
+
+# verify an Ollama store: re-hash blobs, compare against manifests
+weighthound ollama-verify --store /mnt/storage/Ollama
+weighthound ollama-verify --model qwen3-vl:8b   # just one model
+```
+
+`scan` accepts multiple paths; directories are filtered to known model
+extensions, explicit file paths are always scanned. `--hash` adds SHA-256
+of every file (slow on big files). Reports go to `--out` (JSON) and `--md`
+(Markdown, human-reviewable).
+
+## What weighthound cannot do
+
+Honest limits, stated up front:
+
+- **Behavioral backdoors are out of scope.** A sleeper agent that behaves
+  only on specific inputs is invisible to any static file audit. weighthound
+  detects *file-level* threats only.
+- **The dangerous-globals table is curated, not exhaustive.** Obfuscated
+  payloads (e.g. `getattr` chains through allowlisted modules) can slip
+  through; the INFO-level "unusual global" finding is a safety net, not a
+  guarantee.
+- **It complements, not replaces, dedicated tooling** like `protectai/pickle-scanner`
+  or HF's safetensors audit — it is a fast local first pass with no
+  dependencies.
+
+## Development
+
+```sh
+.venv/bin/pip install -e ".[dev]"          # pytest
+.venv/bin/python scripts/make_fixtures.py  # regenerate synthetic test fixtures
+.venv/bin/python -m pytest tests/ -q
+```
+
+All fixtures are synthetic and are **never executed** — including in tests.
+Malicious fixtures are built with the `__reduce__` tuple technique purely
+so the scanner has something to detect. Design documents and per-mission
+verification logs live in `docs/handoffs/`; `STATE.md` is the single source
+of truth for project status.
+
+## License
+
+MIT

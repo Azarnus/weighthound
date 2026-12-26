@@ -1,0 +1,198 @@
+"""Format identification: magic bytes, container peeking, size, SHA-256.
+
+Read-only by construction: we open files, read bytes, and close them.
+We never hand file contents to a deserializer.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import struct
+import zipfile
+from dataclasses import dataclass, field
+from typing import Any
+
+HASH_AUTO_LIMIT = 64 * 1024 * 1024  # auto-hash files smaller than 64 MiB
+_SAFETENSORS_MAX_HEADER = 64 * 1024 * 1024
+_SPLIT_RE = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$")
+
+MODEL_EXTENSIONS = {
+    ".gguf", ".safetensors", ".bin", ".pt", ".pth", ".ckpt",
+    ".pkl", ".h5", ".hdf5", ".onnx",
+}
+
+
+@dataclass
+class Identity:
+    path: str
+    size_bytes: int
+    fmt: str | None  # gguf | pytorch-zip | pickle | safetensors | hdf5 | onnx | zip | None
+    detail: str = ""
+    sha256: str | None = None
+    split: dict[str, int] | None = None  # {"index": 1, "total": 33} for split GGUF shards
+    magic: str = ""  # hex of first 8 bytes
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "path": self.path,
+            "size_bytes": self.size_bytes,
+            "format": self.fmt,
+            "detail": self.detail,
+            "sha256": self.sha256,
+            "split": self.split,
+            "magic_hex": self.magic,
+        }
+
+
+def human_size(n: int) -> str:
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if n < 1024 or unit == "TiB":
+            return f"{n:.1f} {unit}" if unit != "B" else f"{n} B"
+        n /= 1024
+    return f"{n} B"
+
+
+def _read_head(path: str, n: int = 16) -> bytes:
+    with open(path, "rb") as fh:
+        return fh.read(n)
+
+
+def _peek_safetensors(path: str, head: bytes) -> tuple[bool, str]:
+    """safetensors = u64-le header length, then a JSON object. Read-only peek."""
+    if len(head) < 8:
+        return False, ""
+    (hlen,) = struct.unpack("<Q", head[:8])
+    if hlen == 0 or hlen > _SAFETENSORS_MAX_HEADER:
+        return False, ""
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as fh:
+            fh.seek(8)
+            hdr = fh.read(hlen)
+        if len(hdr) < hlen:
+            return False, ""
+        obj = json.loads(hdr.decode("utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        return False, ""
+    if not isinstance(obj, dict):
+        return False, ""
+    ntensors = sum(1 for k in obj if k != "__metadata__")
+    return True, f"{ntensors} tensors, header {hlen} B"
+
+
+def _peek_zip(path: str) -> tuple[bool, str]:
+    """List the central directory only (never extract, never execute)."""
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = zf.namelist()
+    except (zipfile.BadZipFile, OSError):
+        return False, ""
+    pkl = [n for n in names if n.endswith(".pkl")]
+    if pkl:
+        return True, f"zip with pickle entries: {', '.join(pkl[:3])} ({len(names)} entries)"
+    return True, f"zip archive ({len(names)} entries, no pickle)"
+
+
+def detect_format(path: str) -> tuple[str | None, str]:
+    """Return (format, detail) from magic bytes + cheap structural peeks."""
+    head = _read_head(path, 16)
+    if len(head) < 4:
+        return None, "file too small"
+
+    if head[:4] == b"GGUF":
+        (version,) = struct.unpack("<I", head[4:8]) if len(head) >= 8 else (0,)
+        detail = f"GGUF v{version}"
+        m = _SPLIT_RE.search(os.path.basename(path))
+        split = {"index": int(m.group(1)), "total": int(m.group(2))} if m else None
+        if split:
+            detail += f", split shard {split['index']}/{split['total']}"
+        return "gguf", detail
+
+    if head[:4] == b"PK\x03\x04":
+        ok, detail = _peek_zip(path)
+        if ok and "pickle" in detail:
+            return "pytorch-zip", detail
+        if ok:
+            return "zip", detail
+        return None, "PK magic but unreadable zip"
+
+    ok, detail = _peek_safetensors(path, head)
+    if ok:
+        return "safetensors", detail
+
+    if head[:8] == b"\x89HDF\r\n\x1a\n":
+        return "hdf5", "HDF5 magic (Keras .h5 family; deep audit not implemented)"
+
+    if head[:2] in (b"\x80\x02", b"\x80\x03", b"\x80\x04", b"\x80\x05"):
+        return "pickle", f"raw pickle stream, protocol {head[1]}"
+
+    if path.lower().endswith(".onnx"):
+        return "onnx", "protobuf container by extension (heuristic; no magic)"
+
+    return None, "unrecognized"
+
+
+def sha256_file(path: str, chunk: int = 4 * 1024 * 1024) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while True:
+            block = fh.read(chunk)
+            if not block:
+                break
+            h.update(block)
+    return h.hexdigest()
+
+
+def build_identity(path: str, hash_mode: str = "auto") -> Identity:
+    """hash_mode: 'auto' (small files only), 'force', 'off'."""
+    st = os.stat(path)
+    fmt, detail = detect_format(path)
+    split = None
+    m = _SPLIT_RE.search(os.path.basename(path))
+    if m:
+        split = {"index": int(m.group(1)), "total": int(m.group(2))}
+
+    do_hash = hash_mode == "force" or (hash_mode == "auto" and st.st_size <= HASH_AUTO_LIMIT)
+    digest = sha256_file(path) if do_hash else None
+
+    with open(path, "rb") as fh:
+        magic = fh.read(8).hex()
+
+    return Identity(
+        path=path,
+        size_bytes=st.st_size,
+        fmt=fmt,
+        detail=detail,
+        sha256=digest,
+        split=split,
+        magic=magic,
+    )
+
+
+def collect_targets(paths: list[str]) -> list[str]:
+    """Expand files/directories into a sorted list of model-like files."""
+    out: list[str] = []
+    skip_dirs = {".git", ".venv", "venv", "__pycache__", "reports", "node_modules"}
+    for p in paths:
+        if os.path.isfile(p):
+            out.append(p)
+        elif os.path.isdir(p):
+            for root, dirs, files in os.walk(p):
+                dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+                for name in sorted(files):
+                    if os.path.splitext(name)[1].lower() in MODEL_EXTENSIONS:
+                        out.append(os.path.join(root, name))
+        else:
+            raise FileNotFoundError(p)
+    # dedupe, keep order stable
+    seen = set()
+    unique = []
+    for p in out:
+        rp = os.path.realpath(p)
+        if rp not in seen:
+            seen.add(rp)
+            unique.append(p)
+    return unique

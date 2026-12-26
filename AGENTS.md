@@ -26,7 +26,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python scripts/make_fixtures.py` — regenerates `tests/fixtures/generated/` (safe: fixtures are created, never executed)
 - `.venv/bin/python -m weighthound identify <file>` — format + size + SHA-256 of one file
 - `.venv/bin/python -m weighthound scan <file-or-dir>...` — full static audit, JSON + Markdown report
-- `.venv/bin/python -m weighthound ollama-verify --store <ollama-dir>` — blob↔manifest integrity check
+- (planned M04) `ollama-verify` — blob↔manifest integrity check; not implemented yet
 
 ## Hard rules (enforced by the owner, not by tooling)
 

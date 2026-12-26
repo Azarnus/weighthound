@@ -25,15 +25,22 @@ this project starts here.
 - **Bootstrap** (2026-12-26): repo init, .gitignore, README stub —
   evidence: root commit `d148ff9`, `git log --oneline` output in
   `docs/handoffs/mission-00-bootstrap.md`.
+- **M01 core** (2026-12-26): package skeleton (`src/weighthound/`:
+  findings/identify/report/cli), fixture generator (14 synthetic files,
+  never executed), pytest suite. **Tests: 28 passed** (2026-12-26);
+  `scan` over fixture dir: 13 files, formats gguf/hdf5/pickle/pytorch-zip/
+  safetensors all detected, exit 0, JSON report written — evidence:
+  `docs/handoffs/mission-01-core-identify.md` (pasted outputs).
+  **Caveat:** no audit modules registered yet — `scan` currently only
+  identifies; malicious fixtures exit 0 *by design* until M02/M03 land.
 
 ## Next (priority order)
 
-1. **M01** — core package: findings model, `identify`, CLI skeleton, report
-   (JSON), fixture generator, pytest suite. Mission: `docs/handoffs/mission-01-core-identify.md`.
-2. **M02** — GGUF parser + audit (header/KV/tensor consistency, chat-template
+1. **M02** — GGUF parser + audit (header/KV/tensor consistency, chat-template
    SSTI scan, split-shard awareness) + validation on real read-only files.
-3. **M03** — pickle static opcode scan + safetensors header audit.
-4. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
+   Mission: `docs/handoffs/mission-02-gguf-audit.md`.
+2. **M03** — pickle static opcode scan + safetensors header audit.
+3. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
    real-store validation run.
 
 ## Registers & history

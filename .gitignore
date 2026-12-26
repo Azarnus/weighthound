@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual env
+.venv/
+venv/
+
+# Test + tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Generated artifacts
+tests/fixtures/generated/
+reports/
+
+# Downloaded sample models (small, for validation only — never commit weights)
+samples/
+
+# OS / editor noise
+.DS_Store
+*.swp

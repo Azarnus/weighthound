@@ -26,21 +26,28 @@ this project starts here.
   evidence: root commit `d148ff9`, `git log --oneline` output in
   `docs/handoffs/mission-00-bootstrap.md`.
 - **M01 core** (2026-12-26): package skeleton (`src/weighthound/`:
-  findings/identify/report/cli), fixture generator (14 synthetic files,
-  never executed), pytest suite. **Tests: 28 passed** (2026-12-26);
-  `scan` over fixture dir: 13 files, formats gguf/hdf5/pickle/pytorch-zip/
-  safetensors all detected, exit 0, JSON report written — evidence:
-  `docs/handoffs/mission-01-core-identify.md` (pasted outputs).
-  **Caveat:** no audit modules registered yet — `scan` currently only
-  identifies; malicious fixtures exit 0 *by design* until M02/M03 land.
+  findings/identify/report/cli), fixture generator, pytest suite — evidence:
+  `docs/handoffs/mission-01-core-identify.md`.
+- **M02 GGUF audit** (2026-12-26): `gguf_parser.py` (read-only header/KV/
+  tensor-table parser) + `gguf_audit.py` (checks GGUF-001..008: parse
+  failure, absurd counts, offset-beyond-file, size overflow, layout oddities,
+  split-shard awareness, Jinja2 SSTI template scan, metadata URL/command
+  scan). **Tests: 47 passed** (2026-12-26). Real-file validation (read-only):
+  qwen3-vl 5.7 GiB blob, embeddinggemma 593 MiB blob, quant shards
+  1/2/33 of the 33-shard 92 GB set — **all CLEAN, exit 0**. Two false
+  positives found on real files and fixed (tokenizer vocab scan; stale ggml
+  type table — now pinned to the owner's llama.cpp source with an empirical
+  anchor test). Evidence: `docs/handoffs/mission-02-gguf-audit.md`.
+  **Caveat:** GGUF-004 exact-size checks cover types in `EXACT_SIZES`
+  (transcribed from ggml-common.h static_asserts); unknown/IQ-block types
+  fall back to a 1-bit/elem lower bound — missed-detection surface, by design
+  (no guessing).
 
 ## Next (priority order)
 
-1. **M02** — GGUF parser + audit (header/KV/tensor consistency, chat-template
-   SSTI scan, split-shard awareness) + validation on real read-only files.
-   Mission: `docs/handoffs/mission-02-gguf-audit.md`.
-2. **M03** — pickle static opcode scan + safetensors header audit.
-3. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
+1. **M03** — pickle static opcode scan + safetensors header audit.
+   Mission: `docs/handoffs/mission-03-pickle-safetensors.md`.
+2. **M04** — Ollama manifest↔blob SHA-256 verification + Markdown report +
    real-store validation run.
 
 ## Registers & history

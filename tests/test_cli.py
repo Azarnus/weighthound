@@ -35,14 +35,21 @@ def test_identify_json(capsys, fx):
 def test_scan_over_fixture_dir(capsys, fixtures_dir, tmp_path):
     out_json = str(tmp_path / "report.json")
     rc = cli.main(["scan", fixtures_dir, "--out", out_json, "-q"])
-    assert rc == 0  # no audits registered in M01 → nothing can fire
+    # M02: gguf audits registered → malicious GGUF fixtures must exit 1
+    assert rc == 1
     assert os.path.exists(out_json)
     report = json.loads(open(out_json).read())
-    # 13 model-like fixtures (not_a_model.txt and README.txt excluded)
-    assert report["summary"]["files_scanned"] == 13
-    assert report["summary"]["exit_code"] == 0
+    # 18 model-like fixtures (not_a_model.txt and README.txt excluded)
+    assert report["summary"]["files_scanned"] == 18
+    assert report["summary"]["exit_code"] == 1
     fmts = {f["identity"]["format"] for f in report["files"]}
     assert {"gguf", "pytorch-zip", "pickle", "safetensors", "hdf5"} <= fmts
+    # the hostile template fixture must carry a HIGH finding
+    hostile = next(f for f in report["files"] if f["path"].endswith("hostile_template.gguf"))
+    assert any(
+        f["check_id"] == "GGUF-007" and f["severity"] in ("HIGH", "CRITICAL")
+        for f in hostile["findings"]
+    )
 
 
 def test_scan_missing_file_exit2(capsys):

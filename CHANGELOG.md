@@ -39,9 +39,15 @@ runtime (zero dependencies).
 - `weighthound ollama-verify` — re-hash Ollama store blobs and compare
   against manifest digests (OV-001..004): tamper/corruption detection
   for installed models. Read-only, orphan-blob accounting.
+- `weighthound scan-repo` — the "scan before you trust" workflow: fetch a
+  Hugging Face **model** repo's file list, download files up to a size cap
+  into a throwaway temp dir, **verify every download against HF's declared
+  LFS sha256** (REPO-001..004), then run the full audit pipeline on them.
+  `--list` prints the inventory without downloading; path-traversal-safe;
+  models only in v1 (datasets are a fast-follow).
 - Synthetic test fixtures (31 model-like files, **never executed**) and
-  a 90+ test pytest suite; real-file validation against production
-  models and a live Ollama store.
+  a 100+ test pytest suite; real-file validation against production
+  models, a live Ollama store, and a live Hugging Face repo.
 - CI matrix (Ubuntu/macOS/Windows × Python 3.11–3.14) and tag-triggered
   PyPI publishing via trusted publishing.
 

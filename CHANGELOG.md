@@ -4,18 +4,6 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); this
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Added
-
-- `--html` report on `scan`, `scan-repo`, and `ollama-verify` (M08): a
-  single **self-contained** HTML file (inline CSS, no JavaScript, no
-  external resources — opens offline) with a color-coded verdict, severity
-  counts, and per-file findings. Every untrusted string from a scanned file
-  is HTML-escaped, so a malicious model cannot inject markup/JS into its own
-  report. *Will ship in v0.2.0, or be folded into v0.1.0 before the first
-  push (owner's call).*
-
 ## [0.1.0] — 2026-12-27
 
 First release. Static security auditing for open-weight model files —
@@ -57,6 +45,12 @@ runtime (zero dependencies).
   LFS sha256** (REPO-001..004), then run the full audit pipeline on them.
   `--list` prints the inventory without downloading; path-traversal-safe;
   models only in v1 (datasets are a fast-follow).
+- `--html` report on `scan`, `scan-repo`, and `ollama-verify`: a single
+  **self-contained** HTML file (inline CSS, no JavaScript, no external
+  resources — opens offline) with a color-coded verdict, severity counts,
+  and per-file findings. Every untrusted string from a scanned file is
+  HTML-escaped, so a malicious model cannot inject markup/JS into its own
+  report.
 - Synthetic test fixtures (31 model-like files, **never executed**) and
   a 100+ test pytest suite; real-file validation against production
   models, a live Ollama store, and a live Hugging Face repo.

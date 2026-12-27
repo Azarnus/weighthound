@@ -6,8 +6,9 @@ this project starts here.
 ## Where things stand
 
 - **Active / dormant since:** active 2026-12-27 (M06 release readiness).
-- **Version:** v0.1.0 — tagged locally 2026-12-27; PyPI publication
-  pending owner actions (see Next).
+- **Version:** v0.1.0 — includes M00–M08 (owner folded the HTML report in
+  on 2026-12-27). Pushed to github.com/Azarnus/weighthound (private);
+  PyPI publication pending the owner's trusted-publisher setup (see Next).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -147,24 +148,28 @@ this project starts here.
   4.7 KB report, verdict CLEAN; `scan <malicious fixtures> --html` → valid
   19.7 KB report, verdict FINDINGS, **zero raw `<script>`** despite hostile
   fixture content. Evidence: `docs/handoffs/mission-08-html-report.md`.
-  **Release note:** v0.1.0 was re-tagged at M07 (per owner); M08 is committed
-  on top and is the natural **v0.2.0** (or can be folded into v0.1.0 pre-push
-  — owner's call).
+  **Release note:** folded into v0.1.0 (owner decision 2026-12-27) — the
+  tag moved off M07 onto the fold commit; nothing was published, so the
+  first release carries M00–M08. **Identity rewrite (same day, owner
+  request):** every commit's author/committer name changed from
+  "Maxence" to "Azarnus" via `git filter-branch` + force-push — all
+  pre-rewrite SHAs cited in this file and older handoffs are stale; the
+  rewritten history is what lives on GitHub.
 
 ## Next (priority order)
 
-1. **Owner actions** (blocking publication, ~15 min): create the GitHub
-   repo (name → fills the `[project.urls]` TODO in pyproject.toml),
-   push, configure PyPI trusted publishing for `weighthound` (or one
-   manual `twine upload`), push tag `v0.1.0` (= M07, includes `scan-repo`)
-   → release workflow publishes; then `pipx install weighthound` on a
-   real machine and watch the first CI matrix run.
-2. **Release M08 (HTML report):** it's committed on top of the v0.1.0 tag.
-   Either bump to **v0.2.0** + CHANGELOG + tag (semver-clean: new feature),
-   or fold into v0.1.0 before the first push (re-tag). Owner's call.
-3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+1. **Owner actions — PyPI publication** (~10 min, blocking): create a PyPI
+   account (MFA enabled) → pypi.org → Account settings → Publishing → add
+   a *pending trusted publisher*: project `weighthound`, owner `Azarnus`,
+   repo `weighthound`, workflow `release.yml`, environment `pypi` (must
+   match `environment:` in release.yml). Then re-run the Release workflow
+   (Actions → Re-run) — OIDC publishes it; no API token anywhere.
+   DONE already: GitHub repo `Azarnus/weighthound` (private) + full push of
+   main and tag v0.1.0 (2026-12-27). After publishing:
+   `pipx install weighthound` on a real machine + watch the first CI matrix.
+2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
-4. Later, by demand: SARIF output / GitHub Action for CI integration;
+3. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

@@ -28,8 +28,10 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Security",
 ]
-# [project.urls] — add Homepage/Repository/Issues once the GitHub repo
-# name is decided (owner action, see mission-06).
+[project.urls]
+Homepage = "https://github.com/Azarnus/weighthound"
+Repository = "https://github.com/Azarnus/weighthound"
+Issues = "https://github.com/Azarnus/weighthound/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "build", "twine"]

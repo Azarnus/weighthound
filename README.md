@@ -23,6 +23,7 @@ you what is in the file before anything ever loads it.
 | **Pickle / PyTorch `.bin`** | Opcode-level walk via `pickletools` (a parser, never an executor): `PICKLE-001` dangerous global references (`os.system`/`posix.system`, `subprocess`, `builtins.eval`/`exec`, `socket`, `ctypes`, …) with a curated allowlist for known torch/numpy globals · `PICKLE-002` nested pickle streams hidden in bytes operands · `PICKLE-003` URL / download-and-execute / long-base64 strings · `PICKLE-004` truncated, oversized, or unreadable streams. Handles legacy concatenated-stream files and zip containers, with zip-bomb size caps. |
 | **safetensors** | `ST-001` impossible/invalid JSON header · `ST-002` malformed entries, offsets beyond EOF, overlapping data regions · `ST-003` unknown dtype · `ST-004` absurd shapes, negative dims, metadata URL/command strings · `ST-005` bloated `__metadata__` |
 | **Ollama store** | `ollama-verify` re-hashes every blob and compares against manifest digests: `OV-001` missing blob · `OV-002` size mismatch · `OV-003` hash mismatch (possible tampering, CRITICAL) · `OV-004` broken manifest. Orphan blobs are counted, not accused. |
+| **HF repo (`scan-repo`)** | Fetches a Hugging Face **model** repo, downloads files up to a size cap, and verifies each download against HF's declared LFS sha256 before auditing it: `REPO-001` downloaded hash ≠ declared LFS hash (possible tampering, CRITICAL) · `REPO-002` size mismatch (HIGH) · `REPO-003` download failed / hostile path (MEDIUM) · `REPO-004` file skipped, over the cap (INFO). Files are then run through every format audit above. Path-traversal-safe; downloads go to a throwaway temp dir. |
 | **ONNX** | Protobuf wire-format walk of the ModelProto (stdlib parser, never executed): `ONNX-001` not a parseable protobuf / invalid UTF-8 strings · `ONNX-002` ir_version & opset-version sanity (pinned to onnx.proto) · `ONNX-003` truncated or over-long fields · `ONNX-004` string-field sweep (URL LOW / download-and-execute HIGH / base64 INFO) · `ONNX-005` unusual opset domains (INFO) |
 | **HDF5** | `HDF5-001` missing/truncated superblock · `HDF5-002` unknown superblock version · `HDF5-003` implausible offset/length sizes · `HDF5-004` end-of-file address sanity · `HDF5-005` root object header address sanity · `HDF5-006` printable-text sweep (URL LOW / download-and-execute HIGH / base64 INFO). Superblock layouts pinned to the HDF5 File Format Specification and cross-checked against real files. |
 | **zip** | Format detection and identification only — no audit module yet. |
@@ -62,6 +63,11 @@ weighthound scan ~/Downloads/models/ --out report.json --md report.md
 # verify an Ollama store: re-hash blobs, compare against manifests
 weighthound ollama-verify --store /mnt/storage/Ollama
 weighthound ollama-verify --model qwen3-vl:8b   # just one model
+
+# scan a Hugging Face repo BEFORE you trust it: list, then download +
+# verify declared LFS hashes + audit (downloads to a temp dir, never executed)
+weighthound scan-repo sshleifer/tiny-distilbert-base-cased-distilled-squad --list
+weighthound scan-repo some-model --max-download-mb 500 --md report.md
 ```
 
 `scan` accepts multiple paths; directories are filtered to known model

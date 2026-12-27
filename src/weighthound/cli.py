@@ -4,6 +4,7 @@ Subcommands:
   identify      — format/size/SHA-256 of model files
   scan          — full static audit through the registered audit modules
   ollama-verify — re-hash Ollama store blobs against manifest digests
+  scan-repo     — fetch a Hugging Face repo, verify declared LFS hashes, audit
 
 Exit codes (ClamAV-style): 0 clean, 1 findings >= MEDIUM, 2 scan error.
 """
@@ -183,6 +184,90 @@ def cmd_ollama_verify(args: argparse.Namespace) -> int:
     return exit_code_for(results)
 
 
+def cmd_scan_repo(args: argparse.Namespace) -> int:
+    import os
+
+    from . import hf_repo
+    from .identify import human_size
+    from .report import render_console, render_markdown
+
+    token = os.environ.get("HF_TOKEN") or None
+    try:
+        if args.list:
+            files = hf_repo.fetch_listing(args.repo, args.revision, token)
+            total = sum(f.size for f in files if f.size)
+            print(f"{args.repo} @ {args.revision} — {len(files)} files, {human_size(total)}")
+            for f in sorted(files, key=lambda f: f.path):
+                size = human_size(f.size) if f.size else "?"
+                declared = (f.sha256[:16] + "…") if f.sha256 else "(no LFS sha256)"
+                print(f"  {f.path}  [{size}]  {declared}")
+            return 0
+
+        results, summary = hf_repo.scan_repo(
+            args.repo,
+            revision=args.revision,
+            token=token,
+            max_download_mb=args.max_download_mb,
+            include=args.include,
+            exclude=args.exclude,
+            progress=not args.quiet,
+            scan_one=lambda p: _scan_file(p, "off"),
+        )
+    except hf_repo.RepoError as exc:
+        print(f"weighthound error: {exc}", file=sys.stderr)
+        return 2
+
+    if not args.quiet:
+        print(render_console(results, quiet=args.quiet))
+        print(
+            f"repo: {summary.repo}@{summary.revision} — files: {summary.files_total}, "
+            f"downloaded: {summary.files_downloaded}, hashes verified: {summary.files_verified}, "
+            f"skipped: {summary.files_skipped}, unverifiable: {summary.files_unverifiable}"
+        )
+        if summary.files_total and not summary.files_downloaded:
+            print(
+                f"WARNING: nothing was downloaded or scanned (all files over the "
+                f"{args.max_download_mb} MB cap or filtered). Raise --max-download-mb to inspect them."
+            )
+    if args.out:
+        dump_json(
+            {
+                "tool": "weighthound",
+                "tool_version": __version__,
+                "command": "scan-repo",
+                "repo_summary": summary.to_dict(),
+                **results_to_json(results, __version__),
+            },
+            args.out,
+        )
+        if not args.quiet:
+            print(f"report written: {args.out}")
+    if args.md:
+        import os as _os
+
+        parent = _os.path.dirname(_os.path.abspath(args.md))
+        _os.makedirs(parent, exist_ok=True)
+        with open(args.md, "w", encoding="utf-8") as fh:
+            fh.write(
+                render_markdown(
+                    results, __version__,
+                    extra={"repo": summary.repo, "revision": summary.revision,
+                           "files_total": summary.files_total,
+                           "files_downloaded": summary.files_downloaded,
+                           "hashes_verified": summary.files_verified,
+                           "files_skipped": summary.files_skipped},
+                )
+            )
+        if not args.quiet:
+            print(f"markdown report written: {args.md}")
+    if args.json:
+        import json
+
+        print(json.dumps({"repo_summary": summary.to_dict(),
+                          **results_to_json(results, __version__)}, indent=2))
+    return exit_code_for(results)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="weighthound",
@@ -218,6 +303,25 @@ def build_parser() -> argparse.ArgumentParser:
     ov.add_argument("--md", help="write Markdown report to this path")
     ov.add_argument("-q", "--quiet", action="store_true")
     ov.set_defaults(func=cmd_ollama_verify)
+
+    sr = sub.add_parser(
+        "scan-repo",
+        help="fetch a Hugging Face model repo, verify declared LFS hashes, audit",
+    )
+    sr.add_argument("repo", help="HF repo id, e.g. 'sshleifer/tiny-distilbert-base-cased-distilled-squad'")
+    sr.add_argument("--revision", default="main", help="git revision / branch / tag (default: main)")
+    sr.add_argument("--list", action="store_true", help="print the file inventory and download nothing")
+    sr.add_argument(
+        "--max-download-mb", type=int, default=64,
+        help="download+scan files up to this size (default 64; 0 = no cap — can be huge)",
+    )
+    sr.add_argument("--include", action="append", metavar="GLOB", help="only these files (fnmatch; repeatable)")
+    sr.add_argument("--exclude", action="append", metavar="GLOB", help="skip these files (fnmatch; repeatable)")
+    sr.add_argument("--out", help="write JSON report to this path")
+    sr.add_argument("--md", help="write Markdown report to this path")
+    sr.add_argument("--json", action="store_true", help="print JSON report to stdout")
+    sr.add_argument("-q", "--quiet", action="store_true")
+    sr.set_defaults(func=cmd_scan_repo)
     return p
 
 

@@ -27,6 +27,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m weighthound identify <file>` — format + size + SHA-256 of one file
 - `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error
 - `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
+- `.venv/bin/python -m weighthound scan-repo <hf-repo-id> [--list] [--revision REF] [--max-download-mb N] [--include GLOB] [--exclude GLOB] [--out R.json] [--md R.md]` — fetch a Hugging Face **model** repo, verify each download against HF's declared LFS sha256, then run the static audits; downloads go to a throwaway temp dir (default cap 64 MB/file; `0` = no cap). Optional `HF_TOKEN` env for gated repos. Models only in v1 (datasets = fast-follow).
 - `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml`.
 
 ## Hard rules (enforced by the owner, not by tooling)
@@ -48,11 +49,11 @@ Python for tests. Local-first: everything runs on the owner's machine.
 6. **Git is the audit trail:** commit per mission/phase with a descriptive
    message. History preserves everything — including past mistakes.
 
-## Current state (date-stamped 2026-12-26)
+## Current state (date-stamped 2026-12-27)
 
-- M00–M06 complete (bootstrap, core, GGUF audit, pickle+safetensors,
-  ollama-verify + Markdown reports, HDF5+ONNX audits, release
-  readiness). **Tests: 92 passed.** Tagged `v0.1.0` locally; PyPI
+- M00–M07 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+  ollama-verify + Markdown reports, HDF5+ONNX audits, release readiness,
+  HF `scan-repo`). **Tests: 107 passed.** Tagged `v0.1.0` locally; PyPI
   publication pending owner actions (STATE.md → Next). See STATE.md — it
   is the single source of truth; do not claim capabilities that are not
   in the tree. Re-audit this section after any long pause.

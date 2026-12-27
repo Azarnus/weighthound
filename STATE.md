@@ -108,6 +108,30 @@ this project starts here.
   yet executed (needs the owner's GitHub push); "tested on 3 OSes" stays
   a claim until the first green CI run.
 
+- **M07 HF-aware workflow: `scan-repo`** (2026-12-27): new subcommand
+  `weighthound scan-repo <hf-repo-id>` — fetches the repo file list from the
+  HF API (`?blobs=true&revision=`, shape pinned empirically), downloads files
+  up to `--max-download-mb` (default 64; `0` = no cap) into a throwaway temp
+  dir, **verifies every download's SHA-256 against the declared LFS hash**,
+  then runs the static audit pipeline; `--list` prints the inventory without
+  downloading. New module `hf_repo.py` (stdlib urllib/hashlib/fnmatch only;
+  HTTP layer is monkeypatchable → the suite stays offline + deterministic);
+  checks REPO-001 (hash mismatch, CRITICAL) / REPO-002 (size mismatch, HIGH)
+  / REPO-003 (download failure or hostile path, MEDIUM) / REPO-004 (skipped,
+  INFO). Path-traversal-safe (`_safe_dest` rejects absolute + `..` names),
+  temp dir always removed, and `scan_one` is injected so `hf_repo` never
+  imports `cli` (no circular import; audit registry stays single-sourced).
+  **Tests: 107 passed** (2026-12-27; 15 new — the suite caught + fixed a
+  `_safe_dest` absolute-path bug during development). Live validation on the
+  real repo `sshleifer/tiny-distilbert-...`: 7 files, 7 downloaded, **both
+  LFS hashes verified**, pickle + HDF5 audits ran on the real weights →
+  CLEAN, exit 0. Evidence: `docs/handoffs/mission-07-scan-repo.md`.
+  **Limits:** models only in v1 (datasets = fast-follow, same API shape);
+  non-LFS files are content-audited but their integrity can't be verified
+  (no published sha256 — counted, not a finding); large files are skipped by
+  default (cap) with a REPO-004 INFO + an explicit WARNING, so "CLEAN" never
+  silently means "nothing was scanned."
+
 ## Next (priority order)
 
 1. **Owner actions** (blocking publication, ~15 min): create the GitHub
@@ -116,10 +140,13 @@ this project starts here.
    manual `twine upload`), push tag `v0.1.0` → release workflow
    publishes; then `pipx install weighthound` on a real machine and
    watch the first CI matrix run.
-2. **M07 — HF-aware workflow**: `weighthound scan-repo <hf-repo-id>` +
-   hash-verify downloads against HF's declared LFS sha256 (stdlib
-   urllib only; the "scan before you trust" moment).
-3. Later, by demand: SARIF output / GitHub Action for CI integration;
+2. **Interface decision (owner, 2026-12-27 chat):** whether to add a
+   dependency-free HTML report (`--html`) as the accessibility step for
+   non-terminal users. TUI/GUI deliberately deferred — a GUI would
+   undermine the zero-dep, auditable trust story (see chat).
+3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+   response shape; ship once empirically verified (format-knowledge policy).
+4. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

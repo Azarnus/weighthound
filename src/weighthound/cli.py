@@ -95,6 +95,19 @@ def cmd_identify(args: argparse.Namespace) -> int:
     return exit_code_for(results)
 
 
+def _write_html_report(path: str, results: list, extra: dict | None = None, quiet: bool = False) -> None:
+    import os
+
+    from .report import render_html
+
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(render_html(results, __version__, extra=extra))
+    if not quiet:
+        print(f"html report written: {path}")
+
+
 def _write_outputs(args: argparse.Namespace, results: list) -> None:
     import json
     import os
@@ -115,6 +128,9 @@ def _write_outputs(args: argparse.Namespace, results: list) -> None:
             fh.write(render_markdown(results, __version__))
         if not getattr(args, "quiet", False):
             print(f"markdown report written: {md_path}")
+    html_path = getattr(args, "html", None)
+    if html_path:
+        _write_html_report(html_path, results, quiet=getattr(args, "quiet", False))
     if getattr(args, "json", False):
         print(json.dumps(results_to_json(results, __version__), indent=2))
 
@@ -181,6 +197,15 @@ def cmd_ollama_verify(args: argparse.Namespace) -> int:
             )
         if not args.quiet:
             print(f"markdown report written: {args.md}")
+    if args.html:
+        _write_html_report(
+            args.html, results,
+            extra={"store": summary.store,
+                   "models_checked": summary.models_checked,
+                   "layers_hashed": summary.layers_checked,
+                   "orphan_blobs": summary.blobs_orphaned},
+            quiet=args.quiet,
+        )
     return exit_code_for(results)
 
 
@@ -260,6 +285,16 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
             )
         if not args.quiet:
             print(f"markdown report written: {args.md}")
+    if args.html:
+        _write_html_report(
+            args.html, results,
+            extra={"repo": summary.repo, "revision": summary.revision,
+                   "files_total": summary.files_total,
+                   "files_downloaded": summary.files_downloaded,
+                   "hashes_verified": summary.files_verified,
+                   "files_skipped": summary.files_skipped},
+            quiet=args.quiet,
+        )
     if args.json:
         import json
 
@@ -289,6 +324,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--hash", action="store_true", help="also compute SHA-256 (slow on big files)")
     sp.add_argument("--out", help="write JSON report to this path")
     sp.add_argument("--md", help="write Markdown report to this path")
+    sp.add_argument("--html", help="write self-contained HTML report to this path")
     sp.add_argument("--json", action="store_true", help="print JSON report to stdout")
     sp.add_argument("-q", "--quiet", action="store_true", help="one line per finding")
     sp.set_defaults(func=cmd_scan)
@@ -301,6 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
     ov.add_argument("--model", help="only verify this model (NAME or NAME:TAG)")
     ov.add_argument("--out", help="write JSON report to this path")
     ov.add_argument("--md", help="write Markdown report to this path")
+    ov.add_argument("--html", help="write self-contained HTML report to this path")
     ov.add_argument("-q", "--quiet", action="store_true")
     ov.set_defaults(func=cmd_ollama_verify)
 
@@ -319,6 +356,7 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--exclude", action="append", metavar="GLOB", help="skip these files (fnmatch; repeatable)")
     sr.add_argument("--out", help="write JSON report to this path")
     sr.add_argument("--md", help="write Markdown report to this path")
+    sr.add_argument("--html", help="write self-contained HTML report to this path")
     sr.add_argument("--json", action="store_true", help="print JSON report to stdout")
     sr.add_argument("-q", "--quiet", action="store_true")
     sr.set_defaults(func=cmd_scan_repo)

@@ -25,7 +25,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m pytest tests/ -q` — test suite (N documented in STATE.md; re-read the count from output, never from memory)
 - `.venv/bin/python scripts/make_fixtures.py` — regenerates `tests/fixtures/generated/` (safe: fixtures are created, never executed)
 - `.venv/bin/python -m weighthound identify <file>` — format + size + SHA-256 of one file
-- `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error
+- `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--html R.html] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error. (`--html` = self-contained browser report; also on `scan-repo` / `ollama-verify`.)
 - `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
 - `.venv/bin/python -m weighthound scan-repo <hf-repo-id> [--list] [--revision REF] [--max-download-mb N] [--include GLOB] [--exclude GLOB] [--out R.json] [--md R.md]` — fetch a Hugging Face **model** repo, verify each download against HF's declared LFS sha256, then run the static audits; downloads go to a throwaway temp dir (default cap 64 MB/file; `0` = no cap). Optional `HF_TOKEN` env for gated repos. Models only in v1 (datasets = fast-follow).
 - `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml`.
@@ -51,9 +51,11 @@ Python for tests. Local-first: everything runs on the owner's machine.
 
 ## Current state (date-stamped 2026-12-27)
 
-- M00–M07 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+- M00–M08 complete (bootstrap, core, GGUF audit, pickle+safetensors,
   ollama-verify + Markdown reports, HDF5+ONNX audits, release readiness,
-  HF `scan-repo`). **Tests: 107 passed.** Tagged `v0.1.0` locally; PyPI
-  publication pending owner actions (STATE.md → Next). See STATE.md — it
-  is the single source of truth; do not claim capabilities that are not
-  in the tree. Re-audit this section after any long pause.
+  HF `scan-repo`, HTML report). **Tests: 114 passed.** Tagged `v0.1.0`
+  locally (= M07, includes `scan-repo`); M08 (HTML `--html`) is committed
+  on top, pending a v0.2.0 tag or fold-in (STATE.md → Next). PyPI
+  publication pending owner actions. See STATE.md — it is the single
+  source of truth; do not claim capabilities that are not in the tree.
+  Re-audit this section after any long pause.

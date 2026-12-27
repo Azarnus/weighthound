@@ -57,8 +57,9 @@ python -m venv .venv
 # what is this file? (magic bytes, size, SHA-256)
 weighthound identify model.gguf
 
-# full static audit of files or directories
-weighthound scan ~/Downloads/models/ --out report.json --md report.md
+# full static audit of files or directories — JSON, Markdown, or a
+# self-contained HTML report (opens in any browser, no dependencies)
+weighthound scan ~/Downloads/models/ --out report.json --md report.md --html report.html
 
 # verify an Ollama store: re-hash blobs, compare against manifests
 weighthound ollama-verify --store /mnt/storage/Ollama

@@ -259,3 +259,19 @@ def test_cli_scan_repo_fatal_error_exit2(monkeypatch, capsys):
     rc = cli.main(["scan-repo", "nope/missing"])
     assert rc == 2
     assert "weighthound error" in capsys.readouterr().err
+
+
+def test_cli_scan_repo_html_flag(monkeypatch, fx, tmp_path, benign_bytes):
+    good = hashlib.sha256(benign_bytes).hexdigest()
+    listing = {"siblings": [
+        {"rfilename": "model.gguf", "size": len(benign_bytes),
+         "lfs": {"sha256": good, "size": len(benign_bytes)}},
+    ]}
+    _install_fake_http(monkeypatch, listing, {"model.gguf": benign_bytes})
+    out = tmp_path / "repo.html"
+    rc = cli.main(["scan-repo", "owner/repo", "--html", str(out)])
+    assert rc == 0
+    content = out.read_text(encoding="utf-8")
+    assert content.startswith("<!DOCTYPE html>")
+    assert "owner/repo" in content        # repo context rendered
+    assert "verdict-CLEAN" in content

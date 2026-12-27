@@ -132,18 +132,36 @@ this project starts here.
   default (cap) with a REPO-004 INFO + an explicit WARNING, so "CLEAN" never
   silently means "nothing was scanned."
 
+- **M08 HTML report (`--html`)** (2026-12-27): the owner-chosen access layer
+  (interface decision: "CLI + HTML report" — CLI stays the product, no GUI/TUI,
+  zero-dep trust story intact). `render_html()` in `report.py` emits a single
+  **self-contained** HTML file (inline CSS, no JavaScript, no external
+  resources → opens offline, no privacy leaks): verdict banner, severity-count
+  table, optional context (repo/store), and per-file findings with color-coded
+  severity badges. Wired as `--html PATH` on `scan`, `scan-repo`, and
+  `ollama-verify`. **Security property (tested):** every untrusted string
+  (paths, finding titles/details, evidence, extra) is `html.escape`d, so a
+  malicious model can't inject markup/JS into its own report. **Tests: 114
+  passed** (2026-12-27; 7 new). The suite caught a real bug (html.escape on an
+  int extra value → fixed with `str()`). Live: `scan-repo --html` → valid
+  4.7 KB report, verdict CLEAN; `scan <malicious fixtures> --html` → valid
+  19.7 KB report, verdict FINDINGS, **zero raw `<script>`** despite hostile
+  fixture content. Evidence: `docs/handoffs/mission-08-html-report.md`.
+  **Release note:** v0.1.0 was re-tagged at M07 (per owner); M08 is committed
+  on top and is the natural **v0.2.0** (or can be folded into v0.1.0 pre-push
+  — owner's call).
+
 ## Next (priority order)
 
 1. **Owner actions** (blocking publication, ~15 min): create the GitHub
    repo (name → fills the `[project.urls]` TODO in pyproject.toml),
    push, configure PyPI trusted publishing for `weighthound` (or one
-   manual `twine upload`), push tag `v0.1.0` → release workflow
-   publishes; then `pipx install weighthound` on a real machine and
-   watch the first CI matrix run.
-2. **Interface decision (owner, 2026-12-27 chat):** whether to add a
-   dependency-free HTML report (`--html`) as the accessibility step for
-   non-terminal users. TUI/GUI deliberately deferred — a GUI would
-   undermine the zero-dep, auditable trust story (see chat).
+   manual `twine upload`), push tag `v0.1.0` (= M07, includes `scan-repo`)
+   → release workflow publishes; then `pipx install weighthound` on a
+   real machine and watch the first CI matrix run.
+2. **Release M08 (HTML report):** it's committed on top of the v0.1.0 tag.
+   Either bump to **v0.2.0** + CHANGELOG + tag (semver-clean: new feature),
+   or fold into v0.1.0 before the first push (re-tag). Owner's call.
 3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 4. Later, by demand: SARIF output / GitHub Action for CI integration;

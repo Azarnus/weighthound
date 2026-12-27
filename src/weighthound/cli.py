@@ -1,8 +1,9 @@
 """weighthound CLI.
 
 Subcommands:
-  identify  — format/size/SHA-256 of model files
-  scan      — full static audit through the registered audit modules
+  identify      — format/size/SHA-256 of model files
+  scan          — full static audit through the registered audit modules
+  ollama-verify — re-hash Ollama store blobs against manifest digests
 
 Exit codes (ClamAV-style): 0 clean, 1 findings >= MEDIUM, 2 scan error.
 """
@@ -220,7 +221,24 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _harden_stdio() -> None:
+    """Never crash on consoles that cannot encode our glyphs.
+
+    Legacy Windows consoles (cp1252/cp850 codepages) raise
+    UnicodeEncodeError on characters like `→`. Reconfiguring with
+    errors="replace" degrades them to `?` instead of killing the scan.
+    UTF-8 streams (Windows Terminal, most Linux/macOS setups) are
+    unaffected. File outputs always use explicit encoding="utf-8".
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass  # not a TextIOWrapper (exotic capture harnesses)
+
+
 def main(argv: list[str] | None = None) -> int:
+    _harden_stdio()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

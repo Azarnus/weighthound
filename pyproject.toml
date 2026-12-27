@@ -10,9 +10,29 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = []  # stdlib only at runtime — a feature, not an oversight
+keywords = [
+    "security", "static-analysis", "machine-learning", "model-files",
+    "gguf", "safetensors", "onnx", "hdf5", "pickle", "ollama",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+]
+# [project.urls] — add Homepage/Repository/Issues once the GitHub repo
+# name is decided (owner action, see mission-06).
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "build", "twine"]
 
 [project.scripts]
 weighthound = "weighthound.cli:main"

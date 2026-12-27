@@ -1,9 +1,9 @@
 """CLI integration tests.
 
-Note: in M01 no audit modules are registered yet, so `scan` finds nothing on
-malicious fixtures — that is expected. Exit-code logic is unit-tested in
-test_findings_report.py; mission M02/M03 add end-to-end malicious-fixture
-tests once audits exist.
+The CLI wires every registered audit module (GGUF, pickle, safetensors,
+ONNX, HDF5 — see cli.AUDITS); test_scan_over_fixture_dir asserts the
+aggregate behavior over the full synthetic fixture set. Exit-code logic
+is unit-tested in test_findings_report.py.
 """
 
 from __future__ import annotations
@@ -63,3 +63,21 @@ def test_version_flag(capsys):
         cli.main(["--version"])
     assert exc.value.code == 0
     assert "weighthound" in capsys.readouterr().out
+
+
+def test_legacy_windows_console_does_not_crash(fx, monkeypatch):
+    """Regression (M06): on a legacy Windows console (cp1252 codepage),
+    glyphs like `→` must degrade to `?` instead of raising
+    UnicodeEncodeError — which main() would swallow as a generic
+    'weighthound error' and turn into exit code 2."""
+    import io
+    import sys
+
+    buf = io.BytesIO()
+    win_stdout = io.TextIOWrapper(buf, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", win_stdout)
+    rc = cli.main(["scan", fx("benign.gguf")])
+    win_stdout.flush()
+    out = buf.getvalue().decode("cp1252")
+    assert rc == 0, f"scan died on a cp1252 console: {out!r}"
+    assert "CLEAN" in out

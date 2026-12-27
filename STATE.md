@@ -5,8 +5,9 @@ this project starts here.
 
 ## Where things stand
 
-- **Active / dormant since:** active 2026-12-26 (bootstrap day).
-- **Version:** v0 (pre-alpha; no tagged release).
+- **Active / dormant since:** active 2026-12-27 (M06 release readiness).
+- **Version:** v0.1.0 — tagged locally 2026-12-27; PyPI publication
+  pending owner actions (see Next).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -91,13 +92,37 @@ this project starts here.
   opsets + metadata only — it does not descend into nodes/initializers;
   a payload hidden deep inside a TensorProto raw_data field is not seen.
 
+- **M06 release readiness** (2026-12-27): Windows-console safety guard
+  (`_harden_stdio()` in cli.main — cp1252/cp850 glyphs degrade to `?`
+  instead of crashing; regression test mutation-verified: guard off →
+  FAILED, on → passed), LICENSE (MIT), CHANGELOG.md, SECURITY.md
+  (disclosure policy), packaging metadata (classifiers/keywords/dev
+  extras: build+twine), CI matrix (ubuntu/macos/windows × py3.11–3.14 =
+  12 jobs + package-build job) and tag-triggered PyPI trusted-publishing
+  workflow. **Tests: 92 passed** (2026-12-27). Packaging verified:
+  `python -m build` OK, `twine check --strict` PASSED ×2, clean-venv
+  wheel install → `weighthound 0.1.0` + scan CLEAN exit 0, zero
+  non-stdlib deps. Local tag `v0.1.0` created. Evidence:
+  `docs/handoffs/mission-06-release-readiness.md`.
+  **Honest status:** the CI matrix is configured + YAML-checked but NOT
+  yet executed (needs the owner's GitHub push); "tested on 3 OSes" stays
+  a claim until the first green CI run.
+
 ## Next (priority order)
 
-1. **Phase-2 planning** with the owner: behavioral backdoor probing
-   (out of scope for v1 — needs a decision), HF-repo batch scanning,
-   deeper ONNX descent (nodes/initializers) if wanted.
-2. Optional polish: `weighthound scan` progress output for large
-   directories; man-style `--help` epilog with examples.
+1. **Owner actions** (blocking publication, ~15 min): create the GitHub
+   repo (name → fills the `[project.urls]` TODO in pyproject.toml),
+   push, configure PyPI trusted publishing for `weighthound` (or one
+   manual `twine upload`), push tag `v0.1.0` → release workflow
+   publishes; then `pipx install weighthound` on a real machine and
+   watch the first CI matrix run.
+2. **M07 — HF-aware workflow**: `weighthound scan-repo <hf-repo-id>` +
+   hash-verify downloads against HF's declared LFS sha256 (stdlib
+   urllib only; the "scan before you trust" moment).
+3. Later, by demand: SARIF output / GitHub Action for CI integration;
+   small user-defined rules engine. Deliberately avoided for now: GUI,
+   standalone binaries, behavioral probing (separate sandboxed project +
+   explicit owner sign-off would be required).
 
 ## Registers & history
 

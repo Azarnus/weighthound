@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/); this
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — 2026-12-27
+
+First release. Static security auditing for open-weight model files —
+**weighthound never loads, unpickles, or executes a model**; all
+inspection is read-only byte-level parsing. Pure Python stdlib at
+runtime (zero dependencies).
+
+### Added
+
+- `weighthound identify` — magic-byte format detection (GGUF,
+  PyTorch-zip, pickle, safetensors, HDF5, ONNX, zip), size, SHA-256.
+- `weighthound scan` — full static audit of files or directories, with
+  JSON (`--out`) and Markdown (`--md`) reports. Exit codes: 0 clean,
+  1 findings ≥ MEDIUM, 2 scan error.
+- **GGUF audit** (GGUF-001..008): parser-exploit anomalies (offsets and
+  sizes beyond the file, exact per-ggml-type sizes pinned to the
+  llama.cpp source), hostile Jinja2 chat templates (SSTI surface),
+  metadata URL / `curl|sh` strings, split-shard awareness.
+- **Pickle audit** (PICKLE-001..004): opcode-level walk via
+  `pickletools` (never an executor); dangerous-global detection
+  (`os.system`/`posix.system`, `subprocess`, `builtins.eval/exec`,
+  sockets, ctypes…); nested-pickle and concatenated-stream handling;
+  zip-bomb size caps; string sweeps.
+- **safetensors audit** (ST-001..005): header validity, data-offset
+  sanity (beyond EOF, overlaps), dtype/shape sanity, metadata sweeps.
+- **ONNX audit** (ONNX-001..005): stdlib protobuf wire-format walk of
+  the ModelProto (field numbers pinned to onnx.proto); truncation,
+  ir_version/opset sanity, string-field sweeps, unusual domains.
+- **HDF5 audit** (HDF5-001..006): superblock structure per the HDF5
+  File Format Specification (v0/v2/v3, empirically anchored; v1
+  limited by design); end-of-file and root-header address sanity;
+  printable-run-guarded string sweep.
+- `weighthound ollama-verify` — re-hash Ollama store blobs and compare
+  against manifest digests (OV-001..004): tamper/corruption detection
+  for installed models. Read-only, orphan-blob accounting.
+- Synthetic test fixtures (31 model-like files, **never executed**) and
+  a 90+ test pytest suite; real-file validation against production
+  models and a live Ollama store.
+- CI matrix (Ubuntu/macOS/Windows × Python 3.11–3.14) and tag-triggered
+  PyPI publishing via trusted publishing.
+
+### Known limits (by design, see README)
+
+- Behavioral backdoors (sleeper agents) are out of scope: file-level
+  threats only.
+- The dangerous-globals table is curated, not exhaustive.
+- ONNX audit does not descend into nodes/initializers; HDF5 v1
+  superblocks get limited checks.

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install (editable + dev extras)
+        run: python -m pip install -e ".[dev]"
+
+      # tests/conftest.py auto-generates tests/fixtures/generated/ on
+      # first use — no separate fixture step needed. Fixtures are
+      # synthetic and never executed (see scripts/make_fixtures.py).
+      - name: Run test suite
+        run: python -m pytest tests/ -q
+
+      - name: CLI smoke test
+        run: |
+          python -m weighthound --version
+          python scripts/make_fixtures.py
+          python -m weighthound scan tests/fixtures/generated/benign.gguf
+          python -m weighthound scan tests/fixtures/generated/benign.safetensors
+
+  build:
+    name: Package build check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m build
+
+      - name: Twine check
+        run: python -m twine check --strict dist/*
+
+      - name: Install wheel in a clean venv and smoke-test
+        run: |
+          python -m venv /tmp/wh-smoke
+          /tmp/wh-smoke/bin/pip install --quiet dist/*.whl
+          /tmp/wh-smoke/bin/weighthound --version
+          python scripts/make_fixtures.py
+          /tmp/wh-smoke/bin/weighthound scan tests/fixtures/generated/benign.gguf

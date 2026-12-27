@@ -32,11 +32,22 @@ fail threshold (MEDIUM) · **2** scan error.
 
 ## Install
 
-Requires Python ≥ 3.11.
+Requires Python ≥ 3.11. No runtime dependencies — ever.
+
+**From PyPI** (recommended — isolated environment, `weighthound` on your
+PATH; works on Linux, macOS, and Windows):
 
 ```sh
-git clone https://github.com/<you>/weighthound && cd weighthound
-python -m venv .venv && .venv/bin/pip install -e .
+pipx install weighthound
+```
+
+**From source:**
+
+```sh
+git clone <repo-url> && cd weighthound
+python -m venv .venv
+.venv/bin/pip install .          # Windows: .venv\Scripts\pip install .
+.venv/bin/weighthound --version  # Windows: .venv\Scripts\weighthound --version
 ```
 
 ## Usage

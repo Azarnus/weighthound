@@ -176,7 +176,23 @@ this project starts here.
 
 ## Registers & history
 
-- **Defect register:** none yet.
+- **Defect register:**
+  - **D1 (2026-12-28, found + fixed same day):** `detect_format` labelled
+    *every* readable zip `pytorch-zip` — the test `"pickle" in detail`
+    matched the phrase "no pickle", so the plain-`zip` branch was dead
+    code. Found by the MLX `.npz` probe (a zip of .npy members came back
+    "pytorch-zip"). Impact: labelling only — `audit_pickle`'s zip branch
+    found no pickle entries and emitted nothing; but the mislabel
+    *overstated* coverage (a non-audited zip looked audited), which is the
+    dangerous direction for an auditor. Fixed structurally: `_peek_zip`
+    now returns a `has_pickle` flag, never a substring test. Same probe
+    also drove: `.npz`/`.npy` added to `MODEL_EXTENSIONS` (dir scans see
+    MLX weight files), `\x93NUMPY` magic → format `npy` (bare .npy was
+    "unrecognized"), and a REPORT_LIMITS bullet + README row stating the
+    identification-only gap until an npz-audit module lands. Regression
+    tests: `test_plain_zip_is_not_pytorch_zip`,
+    `test_mlx_style_npz_identified_as_zip`, `test_bare_npy_magic`,
+    `test_npz_collected_by_dir_scan`.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

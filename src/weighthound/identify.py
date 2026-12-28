@@ -22,6 +22,11 @@ _SPLIT_RE = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$")
 MODEL_EXTENSIONS = {
     ".gguf", ".safetensors", ".bin", ".pt", ".pth", ".ckpt",
     ".pkl", ".h5", ".hdf5", ".onnx",
+    # MLX (Apple Silicon) weight containers: identified, not deeply audited
+    # yet (zip has no audit module — see README "What it checks"). Visible
+    # in directory scans rather than silently skipped; explicit paths always
+    # were.
+    ".npz", ".npy",
 }
 
 
@@ -29,7 +34,7 @@ MODEL_EXTENSIONS = {
 class Identity:
     path: str
     size_bytes: int
-    fmt: str | None  # gguf | pytorch-zip | pickle | safetensors | hdf5 | onnx | zip | None
+    fmt: str | None  # gguf | pytorch-zip | pickle | safetensors | hdf5 | onnx | zip | npy | None
     detail: str = ""
     sha256: str | None = None
     split: dict[str, int] | None = None  # {"index": 1, "total": 33} for split GGUF shards
@@ -83,17 +88,22 @@ def _peek_safetensors(path: str, head: bytes) -> tuple[bool, str]:
     return True, f"{ntensors} tensors, header {hlen} B"
 
 
-def _peek_zip(path: str) -> tuple[bool, str]:
-    """List the central directory only (never extract, never execute)."""
+def _peek_zip(path: str) -> tuple[bool, str, bool]:
+    """(readable, detail, has_pickle_entries) — central directory only.
+
+    The flag is structural, never a substring test on ``detail``: the string
+    "no pickle" *contains* "pickle", and defect D1 (2026-12-28) was exactly
+    that — every readable zip got labelled ``pytorch-zip``.
+    """
     try:
         with zipfile.ZipFile(path) as zf:
             names = zf.namelist()
     except (zipfile.BadZipFile, OSError):
-        return False, ""
+        return False, "", False
     pkl = [n for n in names if n.endswith(".pkl")]
     if pkl:
-        return True, f"zip with pickle entries: {', '.join(pkl[:3])} ({len(names)} entries)"
-    return True, f"zip archive ({len(names)} entries, no pickle)"
+        return True, f"zip with pickle entries: {', '.join(pkl[:3])} ({len(names)} entries)", True
+    return True, f"zip archive ({len(names)} entries, no pickle)", False
 
 
 def detect_format(path: str) -> tuple[str | None, str]:
@@ -112,12 +122,10 @@ def detect_format(path: str) -> tuple[str | None, str]:
         return "gguf", detail
 
     if head[:4] == b"PK\x03\x04":
-        ok, detail = _peek_zip(path)
-        if ok and "pickle" in detail:
-            return "pytorch-zip", detail
-        if ok:
-            return "zip", detail
-        return None, "PK magic but unreadable zip"
+        ok, detail, has_pickle = _peek_zip(path)
+        if not ok:
+            return None, "PK magic but unreadable zip"
+        return ("pytorch-zip" if has_pickle else "zip"), detail
 
     ok, detail = _peek_safetensors(path, head)
     if ok:
@@ -128,6 +136,11 @@ def detect_format(path: str) -> tuple[str | None, str]:
 
     if head[:2] in (b"\x80\x02", b"\x80\x03", b"\x80\x04", b"\x80\x05"):
         return "pickle", f"raw pickle stream, protocol {head[1]}"
+
+    if head[:6] == b"\x93NUMPY":
+        # pinned to the NumPy array format spec (magic \x93NUMPY + version);
+        # MLX ships single-array weights as bare .npy files
+        return "npy", "NumPy .npy array (MLX single-file weights)"
 
     if path.lower().endswith(".onnx"):
         return "onnx", "protobuf container by extension (heuristic; no magic)"

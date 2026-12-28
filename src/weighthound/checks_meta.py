@@ -379,6 +379,9 @@ REPORT_LIMITS: tuple[str, ...] = (
     "fall back to a 1-bit-per-element lower bound.",
     "scan-repo: files without a published LFS sha256 are content-audited but "
     "their integrity cannot be verified (REPO-004 counts them).",
+    "zip containers — including MLX (Apple Silicon) .npz weight files — are "
+    "identified but have no deep audit module yet: 'no findings' on a zip "
+    "means identification-only, not contents-verified.",
     "Every finding is deterministic — same file, same findings, every run; "
     "no machine learning, no randomness. Severities are documented expert "
     "judgments about exploitability, not probabilities. `weighthound explain "

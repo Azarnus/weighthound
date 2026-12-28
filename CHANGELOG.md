@@ -28,6 +28,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
   consistency test fails the suite when a check without rationale is
   added, so reports can never silently lack an answer.
 
+### Fixed
+
+- `identify`: plain zip containers (no pickle entries) were mislabelled
+  `pytorch-zip` — the substring test `"pickle" in detail` matched the
+  phrase "no pickle", making the plain-`zip` branch dead code (defect D1,
+  found by the MLX `.npz` probe). Fixed with a structural `has_pickle`
+  flag. Also: `.npz`/`.npy` joined the directory-scan extension set and
+  bare `.npy` files get magic-based identification — MLX weight
+  containers are now honestly labelled (identification only; no deep
+  zip/npy audit until the fast-follow lands).
+
 ## [0.1.0] — 2026-12-27
 
 First release. Static security auditing for open-weight model files —

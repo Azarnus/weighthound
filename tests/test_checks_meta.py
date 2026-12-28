@@ -66,3 +66,4 @@ def test_report_limits_mention_the_core_honesty_points():
     assert "not a certification" in joined
     assert "sleeper agents" in joined or "behavioral backdoors" in joined
     assert "deterministic" in joined
+    assert "zip containers" in joined  # the MLX .npz identification-only gap

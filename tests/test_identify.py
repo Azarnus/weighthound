@@ -64,6 +64,57 @@ def test_hash_auto_skips_large(fx):
     assert ident.sha256 is None
 
 
+def test_plain_zip_is_not_pytorch_zip(tmp_path):
+    """D1 regression (2026-12-28): a zip with no pickle entries must be
+    'zip' — the old substring test `"pickle" in detail` matched the phrase
+    'no pickle' and mislabelled every readable zip as 'pytorch-zip'."""
+    import zipfile
+
+    p = tmp_path / "plain.zip"
+    with zipfile.ZipFile(p, "w") as zf:
+        zf.writestr("hello.txt", "not a model")
+    fmt, detail = detect_format(str(p))
+    assert fmt == "zip"
+    assert "no pickle" in detail
+
+
+def test_mlx_style_npz_identified_as_zip(tmp_path):
+    """MLX (Apple Silicon) weights ship as safetensors or .npz (zip of .npy
+    members). npz → identified as zip (no deep audit yet); it carries no
+    pickle, so it must never be labelled pytorch-zip."""
+    import zipfile
+
+    p = tmp_path / "weights.npz"
+    with zipfile.ZipFile(p, "w") as zf:
+        zf.writestr("model_layers_0_weight.npy", b"\x93NUMPY\x01\x00fake")
+        zf.writestr("model_layers_0_scales.npy", b"\x93NUMPY\x01\x00fake")
+    fmt, detail = detect_format(str(p))
+    assert fmt == "zip"
+
+
+def test_bare_npy_magic(tmp_path):
+    """A bare .npy (MLX single-array weights) is identified by its magic,
+    not left 'unrecognized'. Bytes are never parsed, only the magic read."""
+    p = tmp_path / "weights.npy"
+    p.write_bytes(b"\x93NUMPY\x01\x00" + b"\x00" * 32)
+    fmt, detail = detect_format(str(p))
+    assert fmt == "npy"
+    assert "MLX" in detail
+
+
+def test_npz_collected_by_dir_scan(tmp_path):
+    """Dir scans now see MLX weight containers instead of silently skipping
+    them (identification only — no deep audit module for zip/npy yet)."""
+    import zipfile
+
+    d = tmp_path / "mlx-model"
+    d.mkdir()
+    with zipfile.ZipFile(d / "weights.npz", "w") as zf:
+        zf.writestr("w.npy", b"\x93NUMPY")
+    targets = collect_targets([str(d)])
+    assert [os.path.basename(t) for t in targets] == ["weights.npz"]
+
+
 def test_collect_targets_filters_and_dedupes(tmp_path, fx):
     # copy a few fixtures into a temp dir plus noise
     d = tmp_path / "store"

@@ -46,6 +46,12 @@ def _scan_file(path: str, hash_mode: str) -> ScanResult:
     except OSError as exc:
         result.error = f"identify failed: {exc}"
         return result
+    except Exception as exc:
+        # Bounty B3 defense-in-depth (2026-12-28): hostile input can raise
+        # anything. Record the file as an error and keep scanning the rest
+        # instead of aborting the whole run.
+        result.error = f"identify failed: {exc.__class__.__name__}: {exc}"
+        return result
 
     for audit in AUDITS:
         try:
@@ -72,6 +78,9 @@ def cmd_identify(args: argparse.Namespace) -> int:
             r.identity = build_identity(path, hash_mode=hash_mode).to_dict()
         except OSError as exc:
             r.error = str(exc)
+        except Exception as exc:
+            # bounty B3 defense-in-depth: never abort `identify` on hostile input
+            r.error = f"{exc.__class__.__name__}: {exc}"
         results.append(r)
 
     if args.json:

@@ -133,6 +133,9 @@ CHECKS: dict[str, CheckMeta] = {
         "Nesting hides payloads from single-pass scanners — a known "
         "detection-evasion trick. LOW: the nesting itself is not execution, "
         "but it deserves attention.",
+        "Recursion stops at depth 3. Hitting the cap is itself reported "
+        "(INFO): a stream nested deeper than the cap is NOT scanned, so "
+        "treat such files as partially evaluated.",
     ),
     "PICKLE-003": CheckMeta(
         "PICKLE-003", "pickle", "URL / download-and-execute / base64 strings",

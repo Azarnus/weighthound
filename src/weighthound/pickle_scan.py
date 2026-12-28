@@ -164,20 +164,36 @@ def _scan_one_stream(data: bytes, file: str, depth: int, entry: str) -> tuple[li
             findings.extend(_judge_global(mod, fn, where, pos))
             str_stack.clear()
         elif name in ("BINBYTES", "SHORT_BINBYTES", "BINBYTES8"):
-            if isinstance(arg, (bytes, bytearray)) and depth < MAX_NESTED_DEPTH \
-                    and _is_nested_pickle(bytes(arg)):
-                findings.append(
-                    Finding(
-                        check_id="PICKLE-002",
-                        severity=Severity.LOW,
-                        title="nested pickle stream inside bytes operand",
-                        detail=f"{len(arg)} bytes at offset {pos} — nested pickles are "
-                               "a known detection-evasion trick; recursing (depth-capped)",
-                        file=where,
-                        evidence={"offset": pos, "size": len(arg)},
+            if isinstance(arg, (bytes, bytearray)) and _is_nested_pickle(bytes(arg)):
+                if depth < MAX_NESTED_DEPTH:
+                    findings.append(
+                        Finding(
+                            check_id="PICKLE-002",
+                            severity=Severity.LOW,
+                            title="nested pickle stream inside bytes operand",
+                            detail=f"{len(arg)} bytes at offset {pos} — nested pickles are "
+                                   "a known detection-evasion trick; recursing (depth-capped)",
+                            file=where,
+                            evidence={"offset": pos, "size": len(arg)},
+                        )
                     )
-                )
-                findings.extend(_scan_all_streams(bytes(arg), file, depth + 1, entry))
+                    findings.extend(_scan_all_streams(bytes(arg), file, depth + 1, entry))
+                else:
+                    # Bounty B2 (2026-12-28): hitting the cap must be VISIBLE.
+                    # Silently stopping would hide deeper payloads and break
+                    # the tool's honesty contract (coverage gaps get reported).
+                    findings.append(
+                        Finding(
+                            check_id="PICKLE-002",
+                            severity=Severity.INFO,
+                            title="nested pickle at depth cap — not inspected further",
+                            detail=f"{len(arg)} bytes at offset {pos} — recursion "
+                                   f"stopped at the depth cap ({MAX_NESTED_DEPTH}); "
+                                   "pickles nested deeper than this are NOT scanned",
+                            file=where,
+                            evidence={"offset": pos, "size": len(arg), "depth": depth},
+                        )
+                    )
         elif isinstance(arg, str):
             # string-operand sweep (covers keys, values, anything textual)
             for m in URL_RE.finditer(arg):
@@ -330,7 +346,10 @@ def _scan_zip(path: str, file: str) -> list[Finding]:
                     )
                     continue
                 findings.extend(_scan_all_streams(data, file, 0, entry=f"::{zi.filename}"))
-    except zipfile.BadZipFile as exc:
+    except (zipfile.BadZipFile, NotImplementedError) as exc:
+        # NotImplementedError: Python's zipfile refuses unknown extract
+        # versions outright (bounty B3, 2026-12-28) — same handling as a
+        # corrupt zip: a finding, never an aborted scan.
         findings.append(
             Finding(
                 check_id="PICKLE-004",

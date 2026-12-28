@@ -98,7 +98,11 @@ def _peek_zip(path: str) -> tuple[bool, str, bool]:
     try:
         with zipfile.ZipFile(path) as zf:
             names = zf.namelist()
-    except (zipfile.BadZipFile, OSError):
+    except Exception:
+        # Bounty B3 (2026-12-28): hostile zips fail to parse in many ways —
+        # BadZipFile, OSError, NotImplementedError (Python's zipfile refuses
+        # unknown extract versions). Any failure here means "not readable as
+        # a zip"; one corrupt file must never abort the whole scan.
         return False, "", False
     pkl = [n for n in names if n.endswith(".pkl")]
     if pkl:
@@ -197,7 +201,12 @@ def collect_targets(paths: list[str]) -> list[str]:
                 dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
                 for name in sorted(files):
                     if os.path.splitext(name)[1].lower() in MODEL_EXTENSIONS:
-                        out.append(os.path.join(root, name))
+                        full = os.path.join(root, name)
+                        # Bounty B1 (2026-12-28): a planted FIFO / device file
+                        # named like a model would block open() forever. Only
+                        # regular files (incl. symlinks to them) are targets.
+                        if os.path.isfile(full):
+                            out.append(full)
         else:
             raise FileNotFoundError(p)
     # dedupe, keep order stable

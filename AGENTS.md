@@ -50,16 +50,19 @@ Python for tests. Local-first: everything runs on the owner's machine.
 6. **Git is the audit trail:** commit per mission/phase with a descriptive
    message. History preserves everything — including past mistakes.
 
-## Current state (date-stamped 2026-12-27)
+## Current state (date-stamped 2026-12-28)
 
-- M00–M09 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+- M00–M10 complete (bootstrap, core, GGUF audit, pickle+safetensors,
   ollama-verify + Markdown reports, HDF5+ONNX audits, release readiness,
   HF `scan-repo`, HTML report, check-rationale registry + `explain` +
-  self-explaining reports). **Tests: 130 passed.** Tagged `v0.1.0`
-  (= M00–M08); M09 is on `main`, unreleased (next tag: v0.2.0, owner's
-  call). Repo: github.com/Azarnus/weighthound (private, by owner choice);
-  PyPI publication ON HOLD by owner (name-squat risk noted in STATE.md).
-  Commit author name is "Azarnus" — history was rewritten 2026-12-27, so
-  pre-rewrite SHAs in old notes are stale. See STATE.md — it is the
-  single source of truth; do not claim capabilities that are not in the
-  tree. Re-audit this section after any long pause.
+  self-explaining reports, pre-release bug bounty: 3 defects found +
+  fixed — FIFO hang, silent depth-cap truncation, whole-scan abort on
+  unknown zip versions — plus the deterministic `scripts/fuzz_bounty.py`
+  harness). **Tests: 139 passed.** Tagged `v0.1.0`
+  (= M00–M08); M09 + D1 + M10 are on `main`, unreleased (next tag:
+  v0.2.0, owner's call). Repo: github.com/Azarnus/weighthound (private,
+  by owner choice); PyPI publication ON HOLD by owner (name-squat risk
+  noted in STATE.md). Commit author name is "Azarnus" — history was
+  rewritten 2026-12-27, so pre-rewrite SHAs in old notes are stale. See
+  STATE.md — it is the single source of truth; do not claim capabilities
+  that are not in the tree. Re-audit this section after any long pause.

@@ -6,8 +6,8 @@ this project starts here.
 ## Where things stand
 
 - **Active / dormant since:** active 2026-12-27 (M06 release readiness).
-- **Version:** v0.1.0 tagged (= M00–M08); M09 (check rationale + report
-  rework) is on `main`, unreleased — next tag v0.2.0, owner's call.
+- **Version:** v0.1.0 tagged (= M00–M08); M09 + D1 + M10 (bug-bounty
+  fixes) are on `main`, unreleased — next tag v0.2.0, owner's call.
   Repo: github.com/Azarnus/weighthound (private, by owner choice).
   PyPI publication ON HOLD by owner (see Next).
 - **Tests:** see "Done" section — count only what pytest actually printed.
@@ -157,6 +157,55 @@ this project starts here.
   pre-rewrite SHAs cited in this file and older handoffs are stale; the
   rewritten history is what lives on GitHub.
 
+- **M09 check rationale + self-explaining reports** (2026-12-28; *Done
+  entry backfilled 2026-12-28 during M10 — the M09 commit updated this
+  file's header/Next but skipped its Done entry*): `checks_meta.py`
+  registry — 36 checks with what/why/limits + SEVERITY_LEGEND +
+  REPORT_LIMITS; `weighthound explain [CHECK-ID...]` subcommand
+  (catalog / full blocks / exit 2 on unknown, case-insensitive);
+  reports reworked: severity legend (dangerous facts vs advisories),
+  fired-check glossary with `#check-ID` anchors linked from findings,
+  "Limits of this scan" grey-zone block, collapsible `<details>` per
+  file, auto dark mode (CSS media query) — still zero JS / zero
+  external refs; drift-guard test fails the suite on undocumented
+  checks; scan-repo Context shows the unverifiable count.
+  **Tests: 130 passed** (2026-12-28; 16 new). Live-verified: fixtures
+  FINDINGS exit 1 (18 glossary anchors, 0 dangling, 0 external refs),
+  scan-repo CLEAN exit 0, `explain` full blocks for GGUF-008/PICKLE-001.
+  Evidence: `docs/handoffs/mission-09-check-rationale.md`.
+
+- **M10 pre-release bug bounty (security self-audit)** (2026-12-28):
+  owner request — *"before going public, do a bug bounty on our app."*
+  Threat model: weighthound's job is reading hostile bytes → every parser,
+  the report renderers, and directory walking are the attack surface.
+  Method: manual cap/guard review + **`scripts/fuzz_bounty.py`** —
+  deterministic adversarial harness (fixed seed `0xDEADBEEF`): 189-file
+  mutation fuzz (truncations / byte flips / magic+garbage / random)
+  through `scan` in subprocesses with hard timeouts (a hang is never a
+  pass), plus targeted hostile structures, XSS report verification
+  (hostile filename **and** hostile zip entry name), FIFO probe, and an
+  offline `_safe_dest` probe. **First run: 3/7** — caught three real
+  defects: **B1** a planted FIFO named `*.gguf` hung the whole directory
+  scan (`open()` blocks forever); **B2** hitting the pickle nesting depth
+  cap silently truncated coverage (deeper pickles invisible, no report —
+  an honesty-contract violation); **B3** a zip with an unknown extract
+  version raises `NotImplementedError` from zipfile (neither `BadZipFile`
+  nor `OSError`) which escaped identify and **aborted the entire scan**
+  (rc=2, remaining files unaudited) — one corrupted byte in the version
+  field was a whole-scan DoS. All three fixed (regular-files-only walk;
+  depth-cap hit now reports INFO under PICKLE-002, registry `limits`
+  updated; `_peek_zip` catches broadly + `_scan_zip`/`_scan_file`/
+  `cmd_identify` turn failures into findings/per-file errors). The
+  harness's own first revision had an off-by-2 (central-directory size
+  field is +24, not +22) — the accidental corruption it caused verified
+  zipfile's overlap guard fires → PICKLE-004 MEDIUM. **After fixes: 8/8
+  probe groups; Tests: 139 passed** (2026-12-28; 5 new regressions in
+  `tests/test_bounty_regressions.py`). Evidence:
+  `docs/handoffs/mission-10-bug-bounty.md`. **Honest limits:** one fixed
+  fuzz seed (reproducible, not exhaustive); `hf_repo`'s network layer
+  not fuzzed (path safety covered offline); the zip-bomb cap finding is
+  LOW by design (coverage advisory, exit 0 under FAIL_AT=MEDIUM).
+
 ## Next (priority order)
 
 1. **PyPI publication — ON HOLD by owner (2026-12-27).** When ready (~10
@@ -165,8 +214,10 @@ this project starts here.
    `weighthound`, workflow `release.yml`, environment `pypi` → re-run the
    Release workflow (OIDC; no API token anywhere). Only time-sensitive
    item: the PyPI *name* (verified available 2026-12-27; squatter risk).
-   Repo stays private by owner choice. Also pending: tag **v0.2.0** (M09)
-   when the owner says go; push M09 commits to GitHub when convenient.
+   Repo stays private by owner choice. Also pending: tag **v0.2.0**
+   (M09 + D1 + M10 bounty fixes — bounty complete 2026-12-28: 8/8
+   probes, 139 tests) when the owner says go; push the unreleased commits
+   to GitHub when convenient.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;
@@ -193,6 +244,20 @@ this project starts here.
     tests: `test_plain_zip_is_not_pytorch_zip`,
     `test_mlx_style_npz_identified_as_zip`, `test_bare_npy_magic`,
     `test_npz_collected_by_dir_scan`.
+   - **B1/B2/B3 (2026-12-28, M10 bug bounty, found + fixed same day):**
+     **B1** a planted FIFO named like a model hung the whole directory
+     scan — `collect_targets` now requires `os.path.isfile` (regular
+     files / symlinks only). **B2** hitting the pickle nesting depth cap
+     silently truncated coverage — cap hits now report INFO "nested
+     pickle at depth cap — not inspected further" (PICKLE-002; registry
+     `limits` updated). **B3** a zip with an unknown extract version
+     raised `NotImplementedError` (neither `BadZipFile` nor `OSError`)
+     which escaped identify and aborted the entire scan — `_peek_zip`
+     now catches broadly, `_scan_zip` treats it as PICKLE-004 HIGH, and
+     `_scan_file`/`cmd_identify` record per-file errors instead of
+     propagating. Regressions: `tests/test_bounty_regressions.py` (5
+     tests); harness: `scripts/fuzz_bounty.py` (3/7 → 8/8). Evidence:
+     `docs/handoffs/mission-10-bug-bounty.md`.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

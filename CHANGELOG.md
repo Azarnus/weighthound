@@ -21,6 +21,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `<details>` — findings open, clean closed), auto dark mode via CSS
   media query — still zero JavaScript, zero external references, fully
   escaped. `scan-repo` Context now includes the unverifiable-file count.
+- `scripts/fuzz_bounty.py` — deterministic pre-release bounty harness
+  (dev tool, stdlib only): mutation fuzz over every fixture format,
+  targeted hostile structures (zip bombs, impossible headers, deep
+  nesting), XSS report verification, FIFO and path-safety probes. A
+  hang is never a pass (hard subprocess timeouts).
 
 ### Changed
 
@@ -30,6 +35,20 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Directory scans no longer hang on a planted FIFO named like a model
+  (bounty B1): `collect_targets` only accepts regular files (and
+  symlinks to them).
+- Hitting the pickle nesting depth cap is now reported — an INFO
+  finding "nested pickle at depth cap — not inspected further" — instead
+  of silently stopping (bounty B2); pickles nested deeper than the cap
+  are explicitly marked as not scanned.
+- A zip with an unknown extract version no longer aborts the whole scan
+  (bounty B3): Python's zipfile raises `NotImplementedError` there —
+  neither `BadZipFile` nor `OSError` — which escaped the old guards, so
+  one corrupted byte in one file's version field skipped the audit of
+  every other file. `identify` now labels such files unreadable, the
+  pickle audit reports them (PICKLE-004), and every command covers all
+  files before exiting.
 - `identify`: plain zip containers (no pickle entries) were mislabelled
   `pytorch-zip` — the substring test `"pickle" in detail` matched the
   phrase "no pickle", making the plain-`zip` branch dead code (defect D1,

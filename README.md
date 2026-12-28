@@ -69,12 +69,30 @@ weighthound ollama-verify --model qwen3-vl:8b   # just one model
 # verify declared LFS hashes + audit (downloads to a temp dir, never executed)
 weighthound scan-repo sshleifer/tiny-distilbert-base-cased-distilled-squad --list
 weighthound scan-repo some-model --max-download-mb 500 --md report.md
+
+# why is a check flagged, and why that severity?
+weighthound explain                # catalog of all 36 checks
+weighthound explain GGUF-008       # full rationale for one check
 ```
 
 `scan` accepts multiple paths; directories are filtered to known model
 extensions, explicit file paths are always scanned. `--hash` adds SHA-256
-of every file (slow on big files). Reports go to `--out` (JSON) and `--md`
-(Markdown, human-reviewable).
+of every file (slow on big files). Reports go to `--out` (JSON), `--md`
+(Markdown), and `--html` (self-contained browser report).
+
+### Reading the results
+
+Reports explain themselves. A severity legend separates **dangerous facts**
+(CRITICAL/HIGH/MEDIUM — they fail the scan, exit 1) from **advisories**
+(LOW/INFO — verify provenance, never fail it). Every finding links to a
+glossary entry saying *what* the check detected, *why* it matters, *why
+that severity*, and its known *limits* — and a "Limits of this scan"
+section states what a CLEAN verdict does **not** mean.
+
+Findings are deterministic byte-level facts (same file → same findings,
+every run — no machine learning, no randomness). Severities are documented
+expert judgments about exploitability, not probabilities. For the full
+rationale of any check: `weighthound explain <CHECK-ID>`.
 
 ## What weighthound cannot do
 

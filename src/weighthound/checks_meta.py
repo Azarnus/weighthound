@@ -1,0 +1,419 @@
+"""Check registry: what each check detects, why it matters, why that severity.
+
+Single source of truth for:
+
+- ``weighthound explain [CHECK-ID...]`` — the full rationale on demand;
+- the "why is this flagged?" glossary in the HTML/Markdown reports;
+- the severity legend and the "limits of this scan" block.
+
+Every entry here is grounded in the audit implementation that emits the
+check (gguf_audit, pickle_scan, safetensors_audit, onnx_audit, h5_audit,
+ollama_verify, hf_repo). If a check's behavior changes there, its entry
+must change here — a consistency test (tests/test_checks_meta.py) fails
+the suite when a ``check_id="..."`` literal in the source has no entry.
+
+Honesty contract (also printed in every report's "Limits" section):
+findings are deterministic byte-level *facts*; severities are documented
+expert judgments about exploitability — not probabilities, and a CLEAN
+verdict is never a certification of safety.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class CheckMeta:
+    """Why a check exists, what it detects, and how it assigns severity."""
+
+    check_id: str
+    family: str   # GGUF | pickle | safetensors | ONNX | HDF5 | ollama | hf-repo
+    name: str     # short human name
+    what: str     # the deterministic fact the check reports
+    why: str      # why it matters + how severity is assigned
+    limits: str = ""  # known detection limits of THIS check (optional)
+
+
+CHECKS: dict[str, CheckMeta] = {
+    # --- GGUF (gguf_audit.py) -------------------------------------------------
+    "GGUF-001": CheckMeta(
+        "GGUF-001", "GGUF", "Header unreadable / truncated",
+        "The file carries the GGUF magic but its header cannot be parsed "
+        "(truncated, corrupt, or unreadable).",
+        "A file that claims the GGUF layout but fails to parse is mislabelled, "
+        "corrupted, or crafted to break a loader — parser-exploit CVEs in the "
+        "GGUF family are exactly this class. HIGH: no conforming reader can "
+        "use it safely.",
+    ),
+    "GGUF-002": CheckMeta(
+        "GGUF-002", "GGUF", "Empty GGUF",
+        "Zero tensors and zero metadata entries.",
+        "Usually benign — a non-first split shard legitimately carries no "
+        "metadata — but a stub with nothing in it is suspicious. MEDIUM: "
+        "ambiguous, needs human explanation.",
+    ),
+    "GGUF-003": CheckMeta(
+        "GGUF-003", "GGUF", "Tensor offset beyond data section",
+        "A tensor's declared offset points past the end of the data section.",
+        "Hostile loaders allocate on declared values; over-declared offsets "
+        "are the CVE-2026-7482 exploit class. HIGH: direct parser-exploit "
+        "surface.",
+    ),
+    "GGUF-004": CheckMeta(
+        "GGUF-004", "GGUF", "Declared size / dims beyond file",
+        "A tensor's declared size (exact per-ggml-type sizes pinned to the "
+        "llama.cpp source) or its dimension product cannot fit in the "
+        "remaining file.",
+        "Integer-overflow / over-declaration class (CWE-190): a loader that "
+        "trusts these values allocates or reads out of bounds. HIGH when the "
+        "declared size provably exceeds the file; MEDIUM when only the "
+        "element count is implausible (product beyond 2^48).",
+        "Exact sizes cover known ggml types; unknown/IQ-block types fall "
+        "back to a 1-bit-per-element lower bound — a missed-detection "
+        "surface, by design.",
+    ),
+    "GGUF-005": CheckMeta(
+        "GGUF-005", "GGUF", "Header layout oddity",
+        "The header parses but its layout is unusual.",
+        "Not dangerous by itself, but hostile files sometimes bend layout "
+        "rules to confuse parsers. MEDIUM: worth review, not automatic guilt.",
+    ),
+    "GGUF-006": CheckMeta(
+        "GGUF-006", "GGUF", "Provenance notes",
+        "Metadata patterns unusual for genuine llama.cpp splits: non-marker "
+        "metadata on split shards, missing general.architecture, first shard "
+        "without tokenizer metadata.",
+        "Community re-packs and hand-built files look like this; legitimate "
+        "re-uploads sometimes do too. INFO: context for provenance review, "
+        "never a threat by itself.",
+    ),
+    "GGUF-007": CheckMeta(
+        "GGUF-007", "GGUF", "Jinja2 SSTI in chat template",
+        "Server-side-template-injection markers inside the chat_template "
+        "string: __globals__/__class__-style dunder access, |attr filters, "
+        "shell-execution references (os.popen and similar), long base64-like "
+        "blobs.",
+        "chat_template is rendered by Jinja2 on serving infrastructure — "
+        "template injection is a real remote-code-execution surface there. "
+        "HIGH for execution-capable patterns; LOW for base64 blobs (an "
+        "encoded payload is possible but not proven).",
+    ),
+    "GGUF-008": CheckMeta(
+        "GGUF-008", "GGUF", "Metadata URL / download-and-execute",
+        "URLs or download-and-execute strings (curl/wget … | sh) inside "
+        "GGUF key-value metadata.",
+        "Metadata is displayed in model cards and pasted into terminals by "
+        "users and agents; a 'download and run' lure is an execution vector. "
+        "HIGH for download-and-execute strings; LOW for a plain URL (model "
+        "cards legitimately link to documentation — not malicious by itself).",
+    ),
+    # --- pickle / PyTorch .bin (pickle_scan.py) -------------------------------
+    "PICKLE-001": CheckMeta(
+        "PICKLE-001", "pickle", "Dangerous global reference",
+        "A GLOBAL/STACK_GLOBAL opcode references a module.function on the "
+        "curated dangerous table (os.system, posix.system, subprocess.Popen, "
+        "builtins.eval/exec, sockets, ctypes, …) or an execution-shaped "
+        "os/posix name (exec*/spawn*/fork*/system/popen*).",
+        "PyTorch .bin files are pickle streams: on load, Python calls "
+        "whatever globals the stream names — arbitrary code execution, the "
+        "single most common model-file threat. Severity follows the curated "
+        "table: CRITICAL for direct execution primitives, HIGH for fork, "
+        "MEDIUM for kill/remove-style side effects. Globals expected in "
+        "legitimate torch/numpy artifacts are allowlisted (no finding); "
+        "anything else unusual is reported as INFO.",
+        "The table is curated, not exhaustive; obfuscated payloads (getattr "
+        "chains through allowlisted modules) can slip through — the INFO "
+        "'unusual global' finding is the safety net, not a guarantee.",
+    ),
+    "PICKLE-002": CheckMeta(
+        "PICKLE-002", "pickle", "Nested pickle stream",
+        "A bytes operand that itself contains a pickle stream (scanned "
+        "recursively, depth-capped).",
+        "Nesting hides payloads from single-pass scanners — a known "
+        "detection-evasion trick. LOW: the nesting itself is not execution, "
+        "but it deserves attention.",
+    ),
+    "PICKLE-003": CheckMeta(
+        "PICKLE-003", "pickle", "URL / download-and-execute / base64 strings",
+        "URLs, download-and-execute strings, or long base64-like strings "
+        "inside pickle string operands.",
+        "Same lure logic as GGUF-008, inside a container whose whole purpose "
+        "is to invoke code on load. HIGH for download-and-execute; LOW for a "
+        "plain URL; INFO for base64 blobs (could hide a payload, not proven).",
+    ),
+    "PICKLE-004": CheckMeta(
+        "PICKLE-004", "pickle", "Stream integrity / size caps",
+        "Truncated or malformed streams, more concatenated streams than the "
+        "scan cap, zip entries too large or unreadable, unreadable files.",
+        "Hostile streams are sometimes designed to break parsers mid-scan; "
+        "size caps are a zip-bomb guard. Severity by consequence: MEDIUM "
+        "when a stream could not be read, HIGH when the container itself is "
+        "unreadable, INFO/LOW when the scan stopped at a documented cap — in "
+        "which case later bytes were NOT examined (a coverage limit, stated "
+        "in the finding itself).",
+    ),
+    # --- safetensors (safetensors_audit.py) -----------------------------------
+    "ST-001": CheckMeta(
+        "ST-001", "safetensors", "Invalid header",
+        "The 8-byte header length is impossible, the header is not valid "
+        "JSON, or the file is too small / unreadable.",
+        "The header defines every tensor's location; garbage here means a "
+        "mislabelled, corrupted, or hostile artifact. HIGH: no conforming "
+        "loader can use it safely.",
+    ),
+    "ST-002": CheckMeta(
+        "ST-002", "safetensors", "Malformed data offsets",
+        "Tensor entries that are not objects, malformed or invalid "
+        "data_offsets, offsets beyond end of file, or overlapping data "
+        "regions.",
+        "Offsets are what mmap-based loaders trust blindly; beyond-EOF and "
+        "malformed ranges are loader-exploit and hidden-trailing-payload "
+        "classes. HIGH for beyond-EOF/malformed; MEDIUM for overlaps (often "
+        "a repack artifact, sometimes concealment).",
+    ),
+    "ST-003": CheckMeta(
+        "ST-003", "safetensors", "Unknown dtype",
+        "A tensor dtype outside the known safetensors dtype set.",
+        "Could be a new format extension or a mislabelled artifact. LOW: "
+        "informational — safetensors is strict about dtypes, so real files "
+        "rarely hit this.",
+    ),
+    "ST-004": CheckMeta(
+        "ST-004", "safetensors", "Shape / metadata sanity",
+        "Malformed shapes, negative dimensions, dimension products beyond "
+        "2^48, URLs or download-and-execute strings in the __metadata__ "
+        "block.",
+        "Absurd shapes are the integer-overflow class; metadata strings get "
+        "displayed and echoed by tooling and are a known hiding place. HIGH "
+        "for negative dims and download-and-execute strings; MEDIUM for "
+        "malformed shape / huge products; LOW for plain URLs.",
+    ),
+    "ST-005": CheckMeta(
+        "ST-005", "safetensors", "Bloated __metadata__",
+        "More than the cap of bytes stored in __metadata__.",
+        "A place to hide payloads in plain sight inside an otherwise-tiny "
+        "header. LOW: size alone is not malicious, but it is unusual.",
+    ),
+    # --- ONNX (onnx_audit.py) --------------------------------------------------
+    "ONNX-001": CheckMeta(
+        "ONNX-001", "ONNX", "Not a parseable ModelProto",
+        "The file is empty, not valid protobuf, or has string fields that "
+        "are not valid UTF-8.",
+        "A .onnx that cannot be parsed is mislabelled, corrupt, or hostile; "
+        "invalid UTF-8 in string fields is a parser-confusion class. HIGH "
+        "for unparseable files; MEDIUM for UTF-8 issues in individual fields.",
+    ),
+    "ONNX-002": CheckMeta(
+        "ONNX-002", "ONNX", "ir_version / opset sanity",
+        "ir_version absent or out of the plausible range, no opset_import "
+        "entry, or opset versions out of range (bounds pinned to onnx.proto).",
+        "Genuine ONNX files always carry these; their absence or absurdity "
+        "indicates a hand-built or corrupted artifact. MEDIUM: structural, "
+        "not directly exploitable.",
+    ),
+    "ONNX-003": CheckMeta(
+        "ONNX-003", "ONNX", "Truncated protobuf",
+        "A protobuf field's declared length runs past end of file.",
+        "Truncation mid-field is corruption or deliberate parser-bait. HIGH.",
+    ),
+    "ONNX-004": CheckMeta(
+        "ONNX-004", "ONNX", "String-field sweep",
+        "URLs, download-and-execute strings, or long base64-like blobs in "
+        "ModelProto string fields (graph name/doc, metadata props, …).",
+        "Same lure logic as the other sweeps; ONNX metadata is displayed by "
+        "tooling. HIGH for download-and-execute; LOW for URLs; INFO for "
+        "base64 blobs.",
+        "The walker audits top-level fields + graph name/doc + opsets + "
+        "metadata only; it does not descend into nodes/initializers — a "
+        "payload inside a TensorProto raw_data field is not seen.",
+    ),
+    "ONNX-005": CheckMeta(
+        "ONNX-005", "ONNX", "Unusual opset domain",
+        "An opset_import domain other than the standard ai.onnx domains.",
+        "Custom domains are legitimate (vendor ops) but rare in downloadable "
+        "models. INFO: provenance context.",
+    ),
+    # --- HDF5 (h5_audit.py) ----------------------------------------------------
+    "HDF5-001": CheckMeta(
+        "HDF5-001", "HDF5", "Superblock missing / truncated",
+        "The HDF5 signature is absent at any legal superblock offset, the "
+        "file is too small, or the superblock is truncated / unreadable.",
+        "Without a valid superblock nothing else in the file can be "
+        "interpreted; mislabelled or hostile artifact. HIGH.",
+    ),
+    "HDF5-002": CheckMeta(
+        "HDF5-002", "HDF5", "Superblock version",
+        "A version byte outside 0–3 (the only versions the format spec "
+        "defines) — or, as INFO, a v1 superblock whose address checks are "
+        "skipped.",
+        "Unknown versions mean no conforming reader can proceed, or the file "
+        "is crafted to confuse: HIGH. The v1 INFO note exists because no "
+        "empirical anchor for v1 layouts is obtainable — those files still "
+        "get version/size checks and the string sweep, but no address "
+        "validation (a documented coverage limit).",
+    ),
+    "HDF5-003": CheckMeta(
+        "HDF5-003", "HDF5", "Implausible offset/length sizes",
+        "Superblock size fields that are not powers of two up to 16 (only 4 "
+        "and 8 are observed in real files).",
+        "The spec allows other values but real writers never produce them; "
+        "implausible sizes mean corruption or a hostile header. MEDIUM.",
+    ),
+    "HDF5-004": CheckMeta(
+        "HDF5-004", "HDF5", "End-of-file address sanity",
+        "The end-of-file address is undefined or points beyond the actual "
+        "file size.",
+        "Addresses past EOF make any loader read out of bounds or fail "
+        "unpredictably. MEDIUM.",
+    ),
+    "HDF5-005": CheckMeta(
+        "HDF5-005", "HDF5", "Root object header address",
+        "The root group's object-header address is undefined (MEDIUM) or "
+        "outside the file (HIGH).",
+        "The root header is where every real HDF5 file's structure starts; "
+        "an address outside the file is a hostile or corrupt pointer.",
+    ),
+    "HDF5-006": CheckMeta(
+        "HDF5-006", "HDF5", "Printable-text sweep",
+        "URLs, download-and-execute strings, long base64-like blobs, or — "
+        "as INFO — a capped string sweep inside the file's plain text.",
+        "Keras .h5 model attributes are a known place to hide instructions; "
+        "the sweep is printable-run-guarded to avoid false positives from "
+        "compressed/binary data. HIGH for download-and-execute; LOW for "
+        "URLs; INFO for base64 and for the cap note (coverage limit: text "
+        "past the cap was not examined).",
+    ),
+    # --- Ollama store (ollama_verify.py) ---------------------------------------
+    "OV-001": CheckMeta(
+        "OV-001", "ollama", "Blob missing",
+        "A manifest layer has no corresponding blob file in the store.",
+        "The model cannot load; consistent with deletion, corruption, or a "
+        "tampered store. HIGH.",
+    ),
+    "OV-002": CheckMeta(
+        "OV-002", "ollama", "Blob size mismatch",
+        "A blob's size differs from the manifest's declared size.",
+        "Size is cheap to verify, and a mismatched size means the blob is "
+        "not the bytes the manifest signed off on. HIGH.",
+    ),
+    "OV-003": CheckMeta(
+        "OV-003", "ollama", "Blob hash mismatch",
+        "A blob's SHA-256 differs from the manifest digest.",
+        "The manifest digest is the store's integrity anchor: a mismatch "
+        "means the blob on disk is not the bytes that were installed — "
+        "possible tampering or corruption. CRITICAL: treat the model as "
+        "untrusted and re-pull from a trusted source.",
+    ),
+    "OV-004": CheckMeta(
+        "OV-004", "ollama", "Manifest problems",
+        "Manifest unreadable, empty, invalid JSON, or without layers "
+        "(MEDIUM); or a layer using a non-sha256 digest algorithm (LOW).",
+        "Without a readable manifest there is nothing to verify against; "
+        "non-sha256 digests are legacy but not accusations.",
+    ),
+    # --- HF repo (hf_repo.py) ---------------------------------------------------
+    "REPO-001": CheckMeta(
+        "REPO-001", "hf-repo", "SHA-256 mismatch vs declared LFS hash",
+        "A downloaded file's SHA-256 differs from the sha256 Hugging Face "
+        "publishes for that LFS object.",
+        "HF's declared hash is the repo's integrity anchor; a mismatch means "
+        "the bytes you got are not the bytes HF serves — possible tampering "
+        "in transit or a misconfigured mirror. CRITICAL: do not load the "
+        "file; re-download and re-verify.",
+    ),
+    "REPO-002": CheckMeta(
+        "REPO-002", "hf-repo", "Size mismatch vs HF metadata",
+        "Downloaded size differs from the size the HF API declares.",
+        "A cheap cross-check that catches truncation and some tampering. "
+        "HIGH.",
+    ),
+    "REPO-003": CheckMeta(
+        "REPO-003", "hf-repo", "Download failed / hostile path",
+        "A file could not be downloaded, or its repo path was rejected as "
+        "hostile (absolute path or '..' traversal).",
+        "Whatever is in that file was never inspected — a coverage gap the "
+        "report states explicitly; hostile paths are an attack on the "
+        "scanner itself. MEDIUM: raise --max-download-mb or investigate the "
+        "path.",
+    ),
+    "REPO-004": CheckMeta(
+        "REPO-004", "hf-repo", "Not downloaded (cap / filter)",
+        "A file was skipped: over --max-download-mb, filtered out, or "
+        "otherwise not fetched.",
+        "Skipped files are NOT scanned — 'CLEAN' never silently means "
+        "'nothing was scanned', so skips are always reported. INFO: raise "
+        "the cap or use --include to cover them.",
+    ),
+}
+
+#: Generic severity legend, printed in reports and by `weighthound explain`.
+#: (tier, meaning) — MEDIUM and above fail the scan (FAIL_AT = MEDIUM);
+#: LOW/INFO are advisory and never fail it.
+SEVERITY_LEGEND: tuple[tuple[str, str], ...] = (
+    ("CRITICAL", "dangerous fact — the file enables code execution or tampering "
+                 "when loaded; act on it"),
+    ("HIGH", "dangerous fact — parser-exploit surface or integrity breach; "
+             "act on it"),
+    ("MEDIUM", "suspicious structure — fails the scan until reviewed and "
+               "explained"),
+    ("LOW", "advisory — not malicious by itself; verify provenance"),
+    ("INFO", "advisory — context, coverage, or limit note; verify provenance"),
+)
+
+#: Global "Limits of this scan" bullets — printed in every report. These are
+#: the same honest limits the README states, kept in sync by convention.
+REPORT_LIMITS: tuple[str, ...] = (
+    "A CLEAN verdict means “no known static threat detected by the documented "
+    "checks” — it is NOT a certification of safety.",
+    "Behavioral backdoors (sleeper agents) are out of scope for any static "
+    "file audit; weighthound detects file-level threats only.",
+    "The dangerous-globals table is curated, not exhaustive; obfuscated "
+    "payloads (e.g. getattr chains through allowlisted modules) can slip "
+    "through. The INFO-level “unusual global” is a safety net, not a guarantee.",
+    "The ONNX audit does not descend into nodes/initializers; a payload "
+    "hidden inside a TensorProto raw_data field is not seen.",
+    "HDF5 superblock v1 gets no address checks (no empirical anchor "
+    "obtainable; documented by design).",
+    "GGUF exact-size checks cover known ggml types; unknown/IQ-block types "
+    "fall back to a 1-bit-per-element lower bound.",
+    "scan-repo: files without a published LFS sha256 are content-audited but "
+    "their integrity cannot be verified (REPO-004 counts them).",
+    "Every finding is deterministic — same file, same findings, every run; "
+    "no machine learning, no randomness. Severities are documented expert "
+    "judgments about exploitability, not probabilities. `weighthound explain "
+    "<CHECK-ID>` gives the full rationale for any check.",
+    "weighthound complements, not replaces, dedicated tooling (e.g. "
+    "protectai/pickle-scanner); it is a fast, zero-dependency first pass.",
+)
+
+#: Family display order (for catalogs and glossaries).
+FAMILY_ORDER: tuple[str, ...] = (
+    "GGUF", "pickle", "safetensors", "ONNX", "HDF5", "ollama", "hf-repo",
+)
+
+
+def family_key(check_id: str) -> tuple[int, str]:
+    """Sort key: family display order, then check id."""
+    meta = CHECKS.get(check_id)
+    fam = meta.family if meta else "~"  # unknown ids sort last
+    order = FAMILY_ORDER.index(fam) if fam in FAMILY_ORDER else len(FAMILY_ORDER)
+    return (order, check_id)
+
+
+def fired_checks(results: list) -> list[CheckMeta]:
+    """Unique checks that fired across ``results``, most severe first.
+
+    Defensive: unknown check ids (e.g. an audit-module crash marker) are
+    skipped — callers that must show *something* for them handle the
+    fallback themselves.
+    """
+    worst: dict[str, int] = {}
+    for r in results:
+        for f in r.findings:
+            if f.check_id in CHECKS:
+                worst[f.check_id] = max(worst.get(f.check_id, 0), int(f.severity))
+    return [
+        CHECKS[cid]
+        for cid in sorted(worst, key=lambda c: (-worst[c], family_key(c)))
+    ]

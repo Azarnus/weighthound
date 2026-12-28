@@ -28,6 +28,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--html R.html] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error. (`--html` = self-contained browser report; also on `scan-repo` / `ollama-verify`.)
 - `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md] [--html R.html]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
 - `.venv/bin/python -m weighthound scan-repo <hf-repo-id> [--list] [--revision REF] [--max-download-mb N] [--include GLOB] [--exclude GLOB] [--out R.json] [--md R.md] [--html R.html]` — fetch a Hugging Face **model** repo, verify each download against HF's declared LFS sha256, then run the static audits; downloads go to a throwaway temp dir (default cap 64 MB/file; `0` = no cap). Optional `HF_TOKEN` env for gated repos. Models only in v1 (datasets = fast-follow).
+- `.venv/bin/python -m weighthound explain [CHECK-ID...]` — why a check exists and why its severity; no args = catalog of all 36 checks. Rationale registry: `src/weighthound/checks_meta.py` (single source of truth; a consistency test fails the suite when a `check_id` literal lacks an entry).
 - `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml`.
 
 ## Hard rules (enforced by the owner, not by tooling)
@@ -51,13 +52,14 @@ Python for tests. Local-first: everything runs on the owner's machine.
 
 ## Current state (date-stamped 2026-12-27)
 
-- M00–M08 complete (bootstrap, core, GGUF audit, pickle+safetensors,
+- M00–M09 complete (bootstrap, core, GGUF audit, pickle+safetensors,
   ollama-verify + Markdown reports, HDF5+ONNX audits, release readiness,
-  HF `scan-repo`, HTML report). **Tests: 114 passed.** Tagged `v0.1.0`
-  (= M00–M08 — the HTML report was folded into v0.1.0 on 2026-12-27);
-  pushed to github.com/Azarnus/weighthound (private). PyPI publication
-  pending the owner's trusted-publisher setup. Commit author name is
-  "Azarnus" — history was rewritten 2026-12-27, so pre-rewrite SHAs in
-  old notes are stale. See STATE.md — it is the single source of truth;
-  do not claim capabilities that are not in the tree. Re-audit this
-  section after any long pause.
+  HF `scan-repo`, HTML report, check-rationale registry + `explain` +
+  self-explaining reports). **Tests: 130 passed.** Tagged `v0.1.0`
+  (= M00–M08); M09 is on `main`, unreleased (next tag: v0.2.0, owner's
+  call). Repo: github.com/Azarnus/weighthound (private, by owner choice);
+  PyPI publication ON HOLD by owner (name-squat risk noted in STATE.md).
+  Commit author name is "Azarnus" — history was rewritten 2026-12-27, so
+  pre-rewrite SHAs in old notes are stale. See STATE.md — it is the
+  single source of truth; do not claim capabilities that are not in the
+  tree. Re-audit this section after any long pause.

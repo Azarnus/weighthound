@@ -4,6 +4,30 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `weighthound explain [CHECK-ID...]` — the full rationale of any check:
+  what it detects, why it matters, why that severity, and its known
+  limits. No arguments prints the catalog of all 36 checks (M09).
+- Reports now explain themselves (M09): a severity legend separating
+  **dangerous facts** (CRITICAL/HIGH/MEDIUM, fail the scan) from
+  **advisories** (LOW/INFO, verify provenance); a "Checks that fired"
+  glossary linked from every finding; and a "Limits of this scan"
+  grey-zone block — a CLEAN verdict is never presented as a certification
+  of safety.
+- HTML report rework (M09): collapsible per-file sections (pure
+  `<details>` — findings open, clean closed), auto dark mode via CSS
+  media query — still zero JavaScript, zero external references, fully
+  escaped. `scan-repo` Context now includes the unverifiable-file count.
+
+### Changed
+
+- Check rationales live in a single registry (`checks_meta.py`); a
+  consistency test fails the suite when a check without rationale is
+  added, so reports can never silently lack an answer.
+
 ## [0.1.0] — 2026-12-27
 
 First release. Static security auditing for open-weight model files —

@@ -6,9 +6,10 @@ this project starts here.
 ## Where things stand
 
 - **Active / dormant since:** active 2026-12-27 (M06 release readiness).
-- **Version:** v0.1.0 — includes M00–M08 (owner folded the HTML report in
-  on 2026-12-27). Pushed to github.com/Azarnus/weighthound (private);
-  PyPI publication pending the owner's trusted-publisher setup (see Next).
+- **Version:** v0.1.0 tagged (= M00–M08); M09 (check rationale + report
+  rework) is on `main`, unreleased — next tag v0.2.0, owner's call.
+  Repo: github.com/Azarnus/weighthound (private, by owner choice).
+  PyPI publication ON HOLD by owner (see Next).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -158,15 +159,14 @@ this project starts here.
 
 ## Next (priority order)
 
-1. **Owner actions — PyPI publication** (~10 min, blocking): create a PyPI
-   account (MFA enabled) → pypi.org → Account settings → Publishing → add
-   a *pending trusted publisher*: project `weighthound`, owner `Azarnus`,
-   repo `weighthound`, workflow `release.yml`, environment `pypi` (must
-   match `environment:` in release.yml). Then re-run the Release workflow
-   (Actions → Re-run) — OIDC publishes it; no API token anywhere.
-   DONE already: GitHub repo `Azarnus/weighthound` (private) + full push of
-   main and tag v0.1.0 (2026-12-27). After publishing:
-   `pipx install weighthound` on a real machine + watch the first CI matrix.
+1. **PyPI publication — ON HOLD by owner (2026-12-27).** When ready (~10
+   min): PyPI account (MFA) → Account settings → Publishing → *pending
+   trusted publisher*: project `weighthound`, owner `Azarnus`, repo
+   `weighthound`, workflow `release.yml`, environment `pypi` → re-run the
+   Release workflow (OIDC; no API token anywhere). Only time-sensitive
+   item: the PyPI *name* (verified available 2026-12-27; squatter risk).
+   Repo stays private by owner choice. Also pending: tag **v0.2.0** (M09)
+   when the owner says go; push M09 commits to GitHub when convenient.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;

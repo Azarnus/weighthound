@@ -5,6 +5,7 @@ Subcommands:
   scan          — full static audit through the registered audit modules
   ollama-verify — re-hash Ollama store blobs against manifest digests
   scan-repo     — fetch a Hugging Face repo, verify declared LFS hashes, audit
+  explain       — why a check exists and why its severity (catalog on demand)
 
 Exit codes (ClamAV-style): 0 clean, 1 findings >= MEDIUM, 2 scan error.
 """
@@ -280,7 +281,8 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
                            "files_total": summary.files_total,
                            "files_downloaded": summary.files_downloaded,
                            "hashes_verified": summary.files_verified,
-                           "files_skipped": summary.files_skipped},
+                           "files_skipped": summary.files_skipped,
+                           "unverifiable (no published LFS sha256)": summary.files_unverifiable},
                 )
             )
         if not args.quiet:
@@ -292,7 +294,8 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
                    "files_total": summary.files_total,
                    "files_downloaded": summary.files_downloaded,
                    "hashes_verified": summary.files_verified,
-                   "files_skipped": summary.files_skipped},
+                   "files_skipped": summary.files_skipped,
+                   "unverifiable (no published LFS sha256)": summary.files_unverifiable},
             quiet=args.quiet,
         )
     if args.json:
@@ -301,6 +304,49 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
         print(json.dumps({"repo_summary": summary.to_dict(),
                           **results_to_json(results, __version__)}, indent=2))
     return exit_code_for(results)
+
+
+def cmd_explain(args: argparse.Namespace) -> int:
+    """Print check rationale: catalog (no args) or full blocks (with ids)."""
+    from .checks_meta import CHECKS, FAMILY_ORDER, family_key
+
+    ids = [c.strip().upper() for c in args.check_ids if c.strip()]
+
+    if not ids:
+        print("weighthound check catalog "
+              "— full rationale: weighthound explain <CHECK-ID>\n")
+        current = None
+        for cid in sorted(CHECKS, key=family_key):
+            meta = CHECKS[cid]
+            if meta.family != current:
+                current = meta.family
+                print(f"  [{current}]")
+            print(f"    {meta.check_id:<12} {meta.name}")
+        print(f"\n  {len(CHECKS)} checks across {len(FAMILY_ORDER)} families. "
+              "Severities: CRITICAL/HIGH/MEDIUM fail the scan (exit 1); "
+              "LOW/INFO are advisory and never fail it.")
+        return 0
+
+    unknown: list[str] = []
+    for cid in ids:
+        meta = CHECKS.get(cid)
+        if meta is None:
+            unknown.append(cid)
+            continue
+        print(f"{meta.check_id} — {meta.name}  [{meta.family}]")
+        print(f"  What:  {meta.what}")
+        print(f"  Why:   {meta.why}")
+        if meta.limits:
+            print(f"  Limits: {meta.limits}")
+        print()
+
+    if unknown:
+        for cid in unknown:
+            print(f"unknown check: {cid}", file=sys.stderr)
+        print("run 'weighthound explain' with no arguments for the catalog",
+              file=sys.stderr)
+        return 2
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -360,6 +406,16 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--json", action="store_true", help="print JSON report to stdout")
     sr.add_argument("-q", "--quiet", action="store_true")
     sr.set_defaults(func=cmd_scan_repo)
+
+    ex = sub.add_parser(
+        "explain",
+        help="why a check exists and why its severity (e.g. 'explain GGUF-008')",
+    )
+    ex.add_argument(
+        "check_ids", nargs="*", metavar="CHECK-ID",
+        help="check ids to explain (no args = print the full catalog)",
+    )
+    ex.set_defaults(func=cmd_explain)
     return p
 
 

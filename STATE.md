@@ -6,10 +6,10 @@ this project starts here.
 ## Where things stand
 
 - **Active / dormant since:** active 2026-12-27 (M06 release readiness).
-- **Version:** v0.1.0 tagged (= M00–M08); M09 + D1 + M10 (bug-bounty
-  fixes) are on `main`, unreleased — next tag v0.2.0, owner's call.
-  Repo: github.com/Azarnus/weighthound (private, by owner choice).
-  PyPI publication ON HOLD by owner (see Next).
+- **Version:** v0.2.0 tagged 2026-12-28 (= M00–M10: bootstrap through the
+  bug bounty; M09 rationale registry + `explain`, D1 zip labelling, M10
+  B1/B2/B3 fixes). Repo: github.com/Azarnus/weighthound (private, by owner
+  choice). PyPI publication ON HOLD by owner (see Next).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -214,10 +214,11 @@ this project starts here.
    `weighthound`, workflow `release.yml`, environment `pypi` → re-run the
    Release workflow (OIDC; no API token anywhere). Only time-sensitive
    item: the PyPI *name* (verified available 2026-12-27; squatter risk).
-   Repo stays private by owner choice. Also pending: tag **v0.2.0**
-   (M09 + D1 + M10 bounty fixes — bounty complete 2026-12-28: 8/8
-   probes, 139 tests) when the owner says go; push the unreleased commits
-   to GitHub when convenient.
+   Repo stays private by owner choice. Tag **v0.2.0** pushed 2026-12-28
+   (= M00–M10; bounty complete: 8/8 probes, 139 tests). The tag push
+   fires the Release workflow, which **fails at the PyPI step** until the
+   trusted-publisher setup above is done — then re-run it (Actions →
+   Re-run); that failure is expected, not a regression.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;

@@ -12,6 +12,11 @@ this project starts here.
   see Next for the R1 detour). Repo: github.com/Azarnus/weighthound
   (**public since 2026-12-29** — owner decision; pre-publication scan clean:
   no secrets in tree or full history; LICENSE holder updated to Azarnus, `0626fdb`).
+- **CI:** cross-platform matrix verified 2026-12-29 — ubuntu 4/4 +
+  windows 4/4 + macos 3/4 green on single commits (three commits with
+  all three OSes green); zero test failures since the C3 fix; macos
+  py3.11 platform-capacity-blocked (full evidence + owner closure
+  decision: Next item 1(b)).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -111,6 +116,13 @@ this project starts here.
   **Honest status:** the CI matrix is configured + YAML-checked but NOT
   yet executed (needs the owner's GitHub push); "tested on 3 OSes" stays
   a claim until the first green CI run.
+  **Postscript (2026-12-29): caveat CLOSED.** The matrix has since
+  executed for real: ubuntu 4/4 + windows 4/4 + macos (py3.12/3.13/
+  3.14 across runs) green, three separate commits with all three OSes
+  green simultaneously; zero test failures since the C3 fix. The one
+  cell never green (macos py3.11) is platform-capacity-blocked, not
+  code-blocked (10/10 cancellations since `fc2db6b`). Full evidence +
+  owner's closure decision: Next item 1(b).
 
 - **M07 HF-aware workflow: `scan-repo`** (2026-12-27): new subcommand
   `weighthound scan-repo <hf-repo-id>` — fetches the repo file list from the
@@ -224,7 +236,7 @@ this project starts here.
     throwaway venv on this machine: `pip install weighthound` from
     PyPI → 0.2.0, then identify/scan/explain all correct (rce.pkl →
     CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
-    (b) first green **CI** run — every push since `4ca3f01` was red until
+    (b) first green **CI** run — **CLOSED 2026-12-29 on accumulated evidence (owner decision)** — every push since `4ca3f01` was red until
     the Windows cause was found. Trail: C1 (raw fixture path; fixed —
     ubuntu 4/4 green on `fc2db6b`); C2 (locale-dependent test reads;
     fixed — but a cp1252 probe proved it was NOT the Windows cause);
@@ -256,17 +268,33 @@ this project starts here.
     ran. Serialization confirmed working: non-head legs are no longer
     cancelled at 15 min from run creation (they survived 22+ min while
     queued). The run-level badge reads "failure" only because of the
-    one cancellation. **Matrix status: 11/12 cells green on the same
-    commit** — the single incomplete cell (macos py3.11) has never
-    executed a single test in any run, on any platform; the gap is
-    pure runner capacity, never code. M06's substance ("tested on 3
-    OSes — stays a claim until the first green CI run") is thereby
-    satisfied with API evidence: the code executed and passed on all
-    three OSes on one commit. This docs push triggers a fresh run
-    aiming for 13/13 (capacity appears to be freeing: 3 of 4 macOS
-    legs found slots); if py3.11 completes, the record is perfect; if
-    it is cancelled again, the fallback is closing on the accumulated
-    evidence + this documentation (owner decision).
+    commit.** A follow-up run on `35a8d02` → run 52598730036:
+    **11/13 success, 0 failures** — macos py3.13+3.14 green, py3.11
+    and py3.12 cancelled in their windows; all three OSes green on the
+    same commit again (second consecutive). Full macOS history pulled
+    from the API (15 runs): py3.12 green ×5, py3.13 green ×5, py3.14
+    green ×3, **py3.11 green ×0** — and a correction to an earlier
+    note in this trail: py3.11 *has* executed, five times, on pre-C1
+    commits (`0626fdb`..`486e73d`), failing exactly like every other
+    platform then (defect C1, fixed `fc2db6b`); since `fc2db6b` it has
+    been cancelled **10/10** — the capacity crunch started there.
+    Systematic pattern from both serialized runs: the *head* of the
+    queue died while later legs found runners (the slot pool refills
+    over time), so py3.11's first position is structurally disadvantaged
+    — not luck. **Closure (owner decision, 2026-12-29): close on
+    evidence.** Final record: ubuntu 4/4 green on every run since
+    `fc2db6b`; windows 4/4 green on every run since `ed8bb1d` (4
+    consecutive, C3 proven end-to-end on real runners); macos green on
+    py3.12/3.13/3.14 (cumulative ×5/×5/×3; three commits with all
+    three OSes green: `ed8bb1d`, `2495c1c`, `35a8d02`); zero test
+    failures since `ed8bb1d`. The one cell never green (macos py3.11)
+    is blocked by platform runner capacity — documented above with
+    timestamps, community references, and serialized-run evidence.
+    M06's caveat is closed: "tested on 3 OSes" is a verified fact, not
+    a claim. Note: this closing push triggers one more CI run; expect
+    a red badge from the py3.11 cancellation — paperwork, not
+    regression. Remaining backlog (action version bumps etc.) rides
+    with future commits, owner's call.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

@@ -49,11 +49,24 @@ faster):
 uv tool install weighthound
 ```
 
+Only plain `pip`, no pipx/uv? Any virtualenv works — needs nothing but
+Python, no sudo:
+
+```sh
+python3 -m venv ~/wh-env                                    # Windows: py -m venv wh-env
+~/wh-env/bin/pip install weighthound                        # Windows: wh-env\Scripts\pip install weighthound
+~/wh-env/bin/weighthound --version                          # Windows: wh-env\Scripts\weighthound.exe --version
+```
+
+If `weighthound` ever lands "command not found" after installing (Windows
+pip often puts executables in a directory that isn't on your PATH), the
+module form works identically from anywhere: `python3 -m weighthound`.
+
 **From source:**
 
 ```sh
 git clone https://github.com/Azarnus/weighthound && cd weighthound
-python -m venv .venv
+python3 -m venv .venv            # Windows: py -m venv .venv
 .venv/bin/pip install .          # Windows: .venv\Scripts\pip install .
 .venv/bin/weighthound --version  # Windows: .venv\Scripts\weighthound --version
 ```

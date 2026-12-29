@@ -233,30 +233,40 @@ this project starts here.
     readable check-run annotations) delivered the answer on `6aa3442`:
     Windows failed 6 tests = defect **C3** (fixed). The C3 fix ran on
     `ed8bb1d` → run 52582487144: **10/13 success, 0 test failures** —
-    windows 4/4 GREEN (C3 confirmed end-to-end on real Windows runners),
-    ubuntu 4/4, package build, and macos py3.13 all green; the other 3
-    macOS legs were cancelled while queued (who cancelled: to confirm —
-    likely a browser cancel click; cancellation is not a test failure,
-    and the run-level conclusion reads "failure" only because of them).
-    First failure-free run in project history (twice over). The three
-    macOS legs per run were NOT manually cancelled (owner confirms) —
-    GitHub's platform auto-cancels hosted macOS jobs that don't acquire
-    a runner within ~15 min of queueing: all six cancelled legs of runs
-    52582487144 / 52585726880 span exactly 15.0 min (timestamps
-    verified; no timeout or concurrency in ci.yml). Ongoing macOS-arm64
-    capacity crunch since at least Nov 2026 (community discussions
-    #212075 and #214411 — the latter an exact mirror: 4x macos-latest
-    py3.11-3.14 cancelled at ~15 min while Linux/Windows pass;
-    actions/runner#4833; githubstatus shows no incident — the give-up
-    threshold is observed behavior, not documented). Mitigation (this
-    push): macOS split into its own job with max-parallel: 1 — each
-    version requests a runner on its turn (a fresh 15-min window)
-    instead of 4 jobs competing for ~1 slot per window; coverage
-    identical (3 OS x py3.11-3.14). If the crunch outlasts that, the
-    fallback is closing M06's caveat on the 10/12 matrix evidence +
-    this documentation (owner decision). M06's "never executed" caveat
-    closes on the next all-green run.
-    one.
+    windows 4/4 GREEN (C3 confirmed end-to-end on real Windows
+    runners), ubuntu 4/4, package build, macos py3.13; 3 macOS legs
+    cancelled while queued. Repeated on `9ef0204` → run 52585726880:
+    10/13, same shape. **The cancellations were GitHub's, not ours:**
+    owner confirms no manual cancels; all six cancelled legs span
+    exactly 15.0 min created→cancelled (timestamps verified; no
+    timeout or concurrency in ci.yml). Known platform behavior: jobs
+    that don't acquire a hosted runner within ~15 min of queueing are
+    auto-cancelled — ongoing macOS-arm64 capacity crunch since at
+    least Nov 2026 (community discussions #212075 and #214411 — the
+    latter an exact mirror; actions/runner#4833; githubstatus shows no
+    incident — the give-up threshold is observed behavior, not
+    documented). **Mitigation that worked (`2495c1c`):** macOS split
+    into its own job with max-parallel: 1 — each version requests a
+    runner on its turn (a fresh 15-min window) instead of 4 jobs
+    competing for ~1 slot per window; coverage identical (3 OS x
+    py3.11-3.14). Result, run 52592248959: **12/13 success, 0
+    failures** — windows 4/4, ubuntu 4/4, build, and **macos 3/4 green
+    in one run**: py3.12, py3.13, py3.14 each found a runner in their
+    own window; py3.11 cancelled in the first window before any test
+    ran. Serialization confirmed working: non-head legs are no longer
+    cancelled at 15 min from run creation (they survived 22+ min while
+    queued). The run-level badge reads "failure" only because of the
+    one cancellation. **Matrix status: 11/12 cells green on the same
+    commit** — the single incomplete cell (macos py3.11) has never
+    executed a single test in any run, on any platform; the gap is
+    pure runner capacity, never code. M06's substance ("tested on 3
+    OSes — stays a claim until the first green CI run") is thereby
+    satisfied with API evidence: the code executed and passed on all
+    three OSes on one commit. This docs push triggers a fresh run
+    aiming for 13/13 (capacity appears to be freeing: 3 of 4 macOS
+    legs found slots); if py3.11 completes, the record is perfect; if
+    it is cancelled again, the fallback is closing on the accumulated
+    evidence + this documentation (owner decision).
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

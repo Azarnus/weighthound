@@ -238,6 +238,16 @@ this project starts here.
     including the runner's locale encoding — as anonymously-readable
     check-run annotations, since job logs are sign-in-gated even on
     public repos. The next red run self-documents its cause;
+    Annotator v1's POST was silently rejected (API docs check proved
+    it: annotations REQUIRE path/start_line/end_line — v1 omitted
+    end_line; the 422 went to the gated log, by the best-effort
+    design). v2: annotations only with full location (location-less
+    findings move to output.text), output.text carries runner env +
+    log tails, and a two-stage POST — on any rejection a minimal
+    check run carries the API's own error, so even a publisher failure
+    is readable without log access. Locally verified: schema-complete
+    annotation on a realistic log, no-failure/empty-log paths (0
+    annotations, no crash), two-stage 401 -> exit 0.
     owner-pasted step logs still welcome. M06's "never executed" caveat
     closes when all 12 matrix jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was

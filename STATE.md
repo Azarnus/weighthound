@@ -6,10 +6,11 @@ this project starts here.
 ## Where things stand
 
 - **Active / dormant since:** active 2026-12-27 (M06 release readiness).
-- **Version:** v0.2.0 tagged 2026-12-28 (= M00–M10: bootstrap through the
-  bug bounty; M09 rationale registry + `explain`, D1 zip labelling, M10
-  B1/B2/B3 fixes). Repo: github.com/Azarnus/weighthound (private, by owner
-  choice). PyPI publication ON HOLD by owner (see Next).
+- **Version:** v0.2.0 — tagged 2026-12-28 (= M00–M10: bootstrap through
+  the bug bounty; M09 rationale registry + `explain`, D1 zip labelling,
+  M10 B1/B2/B3 fixes) and **published to PyPI 2026-12-29** (0.2.0 live;
+  see Next for the R1 detour). Repo: github.com/Azarnus/weighthound
+  (private, by owner choice).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -208,24 +209,21 @@ this project starts here.
 
 ## Next (priority order)
 
-1. **PyPI publication — ON HOLD by owner (2026-12-27).** When ready (~10
-   min): PyPI account (MFA) → Account settings → Publishing → *pending
-   trusted publisher*: project `weighthound`, owner `Azarnus`, repo
-   `weighthound`, workflow `release.yml`, environment `pypi` → re-run the
-   Release workflow (OIDC; no API token anywhere). Only time-sensitive
-   item: the PyPI *name* (verified available 2026-12-27; squatter risk).
-   Repo stays private by owner choice. **Release status (2026-12-29):**
-   the first real Release runs (v0.1.0 + v0.2.0) failed at **checkout**,
-   not at PyPI — release.yml's permissions block listed only
-   `id-token: write`, which REPLACES the token defaults, so checkout had
-   no `contents: read` and 404'd on the private repo (git exit 128).
-   Fixed (defect R1): `contents: read` added; the **v0.2.0 tag was moved
-   to the fix commit** (nothing was ever published, so moving an
-   unpublished tag is safe — same precedent as the v0.1.0 fold) and the
-   tag push re-fires the workflow automatically. The owner's pending
-   trusted publisher is correctly configured — it is consumed on the
-   first successful publish. ci.yml checked: no permissions block →
-   defaults apply → unaffected.
+1. **PyPI publication — DONE (2026-12-29).** weighthound **0.2.0 is
+   live**: wheel 63,990 B + sdist 75,817 B, uploaded 2026-12-29T10:40:49Z
+   — verified via `pypi.org/pypi/weighthound/json` (HTTP 200,
+   `info.version = 0.2.0`). The pending trusted publisher was consumed
+   by the first successful publish and is now permanent: **future
+   releases = push a `v*` tag**, nothing else. Route here: owner set up
+   the pending publisher correctly on the first try; the v0.1.0/v0.2.0
+   runs failed at **checkout**, not PyPI (defect R1: the permissions
+   block replaced the token defaults → no `contents: read` → 404 on the
+   private repo, git 128); fix + tag move re-fired the workflow →
+   success. Remaining verification: (a) `pipx install weighthound`
+   smoke test on a real machine; (b) first green **CI** run — CI
+   triggers on main pushes, NOT tags, so the run for commit `4ca3f01`
+   (Actions tab) is the project's first ever; M06's "never executed"
+   caveat closes when all 12 matrix jobs are green.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;
@@ -276,7 +274,9 @@ this project starts here.
      trusted-publisher setup "still failed". Latent since M06 (the
      workflow had never executed). Fixed: `contents: read` added;
      v0.2.0 tag moved to the fix commit; ci.yml verified unaffected
-     (no permissions block → defaults apply).
+     (no permissions block → defaults apply). **Closed 2026-12-29:**
+     the re-fired run published 0.2.0 successfully (wheel + sdist live
+     on PyPI) — fix verified in production.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

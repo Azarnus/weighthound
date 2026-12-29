@@ -224,6 +224,15 @@ this project starts here.
    triggers on main pushes, NOT tags, so the run for commit `4ca3f01`
    (Actions tab) is the project's first ever; M06's "never executed"
    caveat closes when all 12 matrix jobs are green.
+    **Post-publication integrity check (2026-12-29):** the wheel was
+    downloaded from files.pythonhosted.org and `diff -r`'d against the
+    `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;
+    M10 fixes confirmed inside the published artifact (B1/B2 markers).
+    (The local-build sha256 differs from PyPI's — expected: different
+    tree revision + build toolchain; the content diff is the meaningful
+    check.) Sync state at the same time: HEAD = origin/main = `44cebcb`
+    (0/0), tags v0.1.0→`986cf23` + v0.2.0→`4ca3f01` local == remote,
+    working tree clean, single branch, no dist//samples tracked.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;

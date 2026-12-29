@@ -231,10 +231,16 @@ this project starts here.
     `scripts/ci_annotate.py` v2 (v1's payload was schema-invalid — see
     defect register — v2 publishes failure details as anonymously-
     readable check-run annotations) delivered the answer on `6aa3442`:
-    Windows failed 6 tests = defect **C3** (fixed). Awaiting the
-    all-green run; macOS legs have been stuck in GitHub's queue (capacity
-    lag, not failure). M06's "never executed" caveat closes when all 12
-    matrix jobs are green.
+    Windows failed 6 tests = defect **C3** (fixed). The C3 fix ran on
+    `ed8bb1d` → run 52582487144: **10/13 success, 0 test failures** —
+    windows 4/4 GREEN (C3 confirmed end-to-end on real Windows runners),
+    ubuntu 4/4, package build, and macos py3.13 all green; the other 3
+    macOS legs were cancelled while queued (who cancelled: to confirm —
+    likely a browser cancel click; cancellation is not a test failure,
+    and the run-level conclusion reads "failure" only because of them).
+    First failure-free run in project history. M06's "never executed"
+    caveat closes on the next all-green run — this docs push triggers
+    one.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

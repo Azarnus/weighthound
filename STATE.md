@@ -219,11 +219,14 @@ this project starts here.
    runs failed at **checkout**, not PyPI (defect R1: the permissions
    block replaced the token defaults → no `contents: read` → 404 on the
    private repo, git 128); fix + tag move re-fired the workflow →
-   success. Remaining verification: (a) `pipx install weighthound`
-   smoke test on a real machine; (b) first green **CI** run — CI
-   triggers on main pushes, NOT tags, so the run for commit `4ca3f01`
-   (Actions tab) is the project's first ever; M06's "never executed"
-   caveat closes when all 12 matrix jobs are green.
+    success. Remaining verification: (a) **DONE 2026-12-29** — fresh
+    throwaway venv on this machine: `pip install weighthound` from
+    PyPI → 0.2.0, then identify/scan/explain all correct (rce.pkl →
+    CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
+    (b) first green **CI** run — CI triggers on main pushes, NOT tags,
+    so the run for commit `4ca3f01` (Actions tab) is the project's
+    first ever; M06's "never executed" caveat closes when all 12
+    matrix jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

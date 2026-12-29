@@ -214,11 +214,18 @@ this project starts here.
    `weighthound`, workflow `release.yml`, environment `pypi` → re-run the
    Release workflow (OIDC; no API token anywhere). Only time-sensitive
    item: the PyPI *name* (verified available 2026-12-27; squatter risk).
-   Repo stays private by owner choice. Tag **v0.2.0** pushed 2026-12-28
-   (= M00–M10; bounty complete: 8/8 probes, 139 tests). The tag push
-   fires the Release workflow, which **fails at the PyPI step** until the
-   trusted-publisher setup above is done — then re-run it (Actions →
-   Re-run); that failure is expected, not a regression.
+   Repo stays private by owner choice. **Release status (2026-12-29):**
+   the first real Release runs (v0.1.0 + v0.2.0) failed at **checkout**,
+   not at PyPI — release.yml's permissions block listed only
+   `id-token: write`, which REPLACES the token defaults, so checkout had
+   no `contents: read` and 404'd on the private repo (git exit 128).
+   Fixed (defect R1): `contents: read` added; the **v0.2.0 tag was moved
+   to the fix commit** (nothing was ever published, so moving an
+   unpublished tag is safe — same precedent as the v0.1.0 fold) and the
+   tag push re-fires the workflow automatically. The owner's pending
+   trusted publisher is correctly configured — it is consumed on the
+   first successful publish. ci.yml checked: no permissions block →
+   defaults apply → unaffected.
 2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 3. Later, by demand: SARIF output / GitHub Action for CI integration;
@@ -259,6 +266,17 @@ this project starts here.
      propagating. Regressions: `tests/test_bounty_regressions.py` (5
      tests); harness: `scripts/fuzz_bounty.py` (3/7 → 8/8). Evidence:
      `docs/handoffs/mission-10-bug-bounty.md`.
+   - **R1 (2026-12-29, found on the first real Release run, fixed same
+     day):** `release.yml`'s `permissions:` block listed only
+     `id-token: write` — an explicit permissions block **replaces** the
+     GITHUB_TOKEN defaults, so `actions/checkout` had no `contents:
+     read` and got 404 "repository not found" on the PRIVATE repo (git
+     exit 128). The workflow never reached PyPI — the v0.1.0 and
+     v0.2.0 runs both died here, which is why re-running after the
+     trusted-publisher setup "still failed". Latent since M06 (the
+     workflow had never executed). Fixed: `contents: read` added;
+     v0.2.0 tag moved to the fix commit; ci.yml verified unaffected
+     (no permissions block → defaults apply).
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

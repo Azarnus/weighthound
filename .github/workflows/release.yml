@@ -15,6 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: read   # checkout needs repo read access. An explicit
+                       # permissions block REPLACES the GITHUB_TOKEN
+                       # defaults — without this the token cannot read
+                       # this PRIVATE repo and checkout dies with
+                       # "repository not found" (git exit 128). Defect
+                       # R1, 2026-12-29.
       id-token: write  # mandatory for trusted publishing
     steps:
       - uses: actions/checkout@v4

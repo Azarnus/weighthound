@@ -45,7 +45,7 @@ pipx install weighthound
 **From source:**
 
 ```sh
-git clone <repo-url> && cd weighthound
+git clone https://github.com/Azarnus/weighthound && cd weighthound
 python -m venv .venv
 .venv/bin/pip install .          # Windows: .venv\Scripts\pip install .
 .venv/bin/weighthound --version  # Windows: .venv\Scripts\weighthound --version

@@ -30,8 +30,6 @@ from weighthound.findings import Severity
 from weighthound.identify import collect_targets, detect_format
 from weighthound.pickle_scan import audit_pickle
 
-FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "generated")
-
 
 # --- B1: a planted FIFO must never be opened ---------------------------------
 
@@ -95,9 +93,12 @@ def test_weird_zip_version_does_not_escape_identify(tmp_path):
         assert "unreadable" in detail
 
 
-def test_scan_covers_every_file_past_a_hostile_zip(tmp_path):
+def test_scan_covers_every_file_past_a_hostile_zip(tmp_path, fx):
+    # `fx` triggers conftest's fixture generation — a raw path would fail
+    # on a fresh checkout (defect C1, 2026-12-29: the first real CI run
+    # caught this; the dev machine always had the generated files)
     _weird_version_zip(tmp_path, "weird.bin")
-    shutil.copy(os.path.join(FIXTURES, "benign.gguf"), str(tmp_path / "good.gguf"))
+    shutil.copy(fx("benign.gguf"), str(tmp_path / "good.gguf"))
 
     results = [_scan_file(p, "off") for p in collect_targets([str(tmp_path)])]
     # the abort bug returned NOTHING (top-level rc=2); every file must be covered

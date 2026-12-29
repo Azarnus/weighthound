@@ -61,8 +61,8 @@ Python for tests. Local-first: everything runs on the owner's machine.
   harness). **Tests: 139 passed.** Tagged `v0.2.0` (= M00–M10) on
   2026-12-28 and **published to PyPI 2026-12-29** (0.2.0 live; trusted
   publishing permanent — future releases = push a `v*` tag). Repo:
-  github.com/Azarnus/weighthound (private, by owner choice). Commit
-  author name is "Azarnus" — history was
+  github.com/Azarnus/weighthound (**public since 2026-12-29**, owner
+  decision). Commit author name is "Azarnus" — history was
   rewritten 2026-12-27, so pre-rewrite SHAs in old notes are stale. See
   STATE.md — it is the single source of truth; do not claim capabilities
   that are not in the tree. Re-audit this section after any long pause.

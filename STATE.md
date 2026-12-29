@@ -10,7 +10,8 @@ this project starts here.
   the bug bounty; M09 rationale registry + `explain`, D1 zip labelling,
   M10 B1/B2/B3 fixes) and **published to PyPI 2026-12-29** (0.2.0 live;
   see Next for the R1 detour). Repo: github.com/Azarnus/weighthound
-  (private, by owner choice).
+  (**public since 2026-12-29** — owner decision; pre-publication scan clean:
+  no secrets in tree or full history; LICENSE holder updated to Azarnus, `0626fdb`).
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -223,10 +224,14 @@ this project starts here.
     throwaway venv on this machine: `pip install weighthound` from
     PyPI → 0.2.0, then identify/scan/explain all correct (rce.pkl →
     CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
-    (b) first green **CI** run — CI triggers on main pushes, NOT tags,
-    so the run for commit `4ca3f01` (Actions tab) is the project's
-    first ever; M06's "never executed" caveat closes when all 12
-    matrix jobs are green.
+    (b) first green **CI** run — the project's first real CI runs (every
+    push since `4ca3f01`) were **red**: 12/12 test jobs failed at the
+    pytest step while the package-build job stayed green — defect C1
+    below (test-only; product code unaffected). Fixed + verified the way
+    CI sees it (fresh clone + clean venv → 139 passed); awaiting the
+    green run — monitorable via the public API now that the repo is
+    public. M06's "never executed" caveat closes when all 12 matrix
+    jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;
@@ -289,6 +294,16 @@ this project starts here.
      (no permissions block → defaults apply). **Closed 2026-12-29:**
      the re-fired run published 0.2.0 successfully (wheel + sdist live
      on PyPI) — fix verified in production.
+   - **C1 (2026-12-29, caught by the first real CI run, fixed same
+     day):** `test_scan_covers_every_file_past_a_hostile_zip` (M10)
+     copied `benign.gguf` from the *generated* fixtures dir via a raw
+     path — fixtures are generated at test time and gitignored, so on
+     a fresh checkout (i.e., every CI job) the file did not exist yet:
+     **12/12 matrix jobs failed at the pytest step** while the dev
+     machine (files already present) showed 139/139 green. Fixed: the
+     test now requests conftest's `fx` fixture (the canonical
+     generation trigger). Lesson: a green local suite ≠ green CI;
+     fixtures must come from the conftest API, never raw paths.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

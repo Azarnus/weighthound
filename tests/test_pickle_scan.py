@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from weighthound.findings import Severity
-from weighthound.pickle_scan import audit_pickle
+from weighthound.pickle_scan import _judge_global, audit_pickle
 
 
 def _checks(findings) -> dict[str, list]:
@@ -40,8 +40,11 @@ def test_rce_proto2_legacy_global(fx):
     findings = audit_pickle(fx("rce_proto2.pkl"))
     crit = [f for f in findings if f.severity == Severity.CRITICAL]
     assert crit, f"legacy GLOBAL payload missed: {[f.title for f in findings]}"
+    # the fixture embeds the HOST's os.system reference: posix on Linux,
+    # nt on Windows (first cross-platform CI run, 2026-12-29) — all are
+    # CRITICAL aliases of the same execution primitive
     assert any(
-        f.evidence.get("module") in ("posix", "os") and f.evidence.get("name") == "system"
+        f.evidence.get("module") in ("posix", "os", "nt") and f.evidence.get("name") == "system"
         for f in crit
     )
 
@@ -50,8 +53,23 @@ def test_rce_nested_globals(fx):
     findings = audit_pickle(fx("rce_nested.bin"))
     crit = [f for f in findings if f.severity == Severity.CRITICAL]
     mods = {(f.evidence.get("module"), f.evidence.get("name")) for f in crit}
-    assert ("posix", "system") in mods
+    # the os.system alias is host-dependent (posix Linux / nt Windows)
+    assert any(m in ("posix", "os", "nt") and n == "system" for m, n in mods), mods
     assert ("builtins", "eval") in mods
+
+
+def test_dangerous_system_aliases_host_independent():
+    """C3 regression (first cross-platform CI run, 2026-12-29): the verdict
+    on a pickle must not depend on the scanning host. os.system pickles as
+    posix.system on Linux and nt.system on Windows — every alias (plus the
+    nt exec-prefixes) must be CRITICAL on every host."""
+    for mod in ("os", "posix", "nt"):
+        findings = _judge_global(mod, "system", "x.pkl", 0)
+        assert findings, f"{mod}.system not flagged"
+        assert findings[0].severity == Severity.CRITICAL, (
+            f"{mod}.system scored {findings[0].severity}, expected CRITICAL")
+    findings = _judge_global("nt", "spawnl", "x.pkl", 0)
+    assert findings and findings[0].severity == Severity.CRITICAL, "nt.spawnl missed"
 
 
 def test_nested_pickle_stream_detected(fx):

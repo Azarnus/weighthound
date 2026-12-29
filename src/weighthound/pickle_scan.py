@@ -7,8 +7,11 @@ never an executor — plus raw-byte heuristics. Nothing in here calls
 pickle.load, torch.load, or any deserializer.
 
 Threat model notes:
-- `os.system` pickles as GLOBAL 'posix'/'system' (verified against a real
-  fixture disassembly, 2026-12-26) — the table covers such aliases.
+- `os.system` pickles as GLOBAL 'posix'/'system' on Linux but 'nt'/'system'
+  on Windows (fixture disassembly 2026-12-26; both aliases confirmed by
+  the first cross-platform CI run, 2026-12-29). The table and the
+  exec-prefix rule cover both — the verdict on a file must never depend
+  on the scanning host.
 - Nested pickles (a pickle stream hidden inside a bytes operand) are a known
   detection-evasion trick; we detect and recurse (depth-capped).
 - Zip containers (torch .bin/.pt) are read entry-by-entry into memory with
@@ -44,6 +47,7 @@ DANGEROUS_GLOBALS: dict[tuple[str, str], Severity] = {
     ("posix", "fork"): Severity.HIGH,
     ("posix", "kill"): Severity.MEDIUM,
     ("posix", "execv"): Severity.CRITICAL,
+    ("nt", "system"): Severity.CRITICAL,  # Windows alias of os.system (C3)
     ("subprocess", "Popen"): Severity.CRITICAL,
     ("builtins", "eval"): Severity.CRITICAL,
     ("builtins", "exec"): Severity.CRITICAL,
@@ -70,7 +74,7 @@ DANGEROUS_MODULES = {
     "pty": Severity.CRITICAL,
 }
 
-# os/posix name prefixes that are execution primitives even if unlisted.
+# os/posix/nt name prefixes that are execution primitives even if unlisted.
 OS_EXEC_PREFIXES = ("exec", "spawn", "fork", "system", "popen")
 
 # Globals expected in legitimate torch/numpy artifacts → no finding.
@@ -277,7 +281,7 @@ def _judge_global(mod: str, fn: str, where: str, pos: int) -> list[Finding]:
     sev = DANGEROUS_GLOBALS.get(key)
     if sev is None and mod in DANGEROUS_MODULES:
         sev = DANGEROUS_MODULES[mod]
-    if sev is None and (mod in ("os", "posix")) and fn.startswith(OS_EXEC_PREFIXES):
+    if sev is None and (mod in ("os", "posix", "nt")) and fn.startswith(OS_EXEC_PREFIXES):
         sev = Severity.CRITICAL
 
     if sev is not None:

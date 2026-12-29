@@ -77,7 +77,10 @@ def test_select_files_max_bytes_zero_means_no_cap():
 def test_safe_dest_rejects_traversal_and_absolute(tmp_path):
     base = os.path.realpath(str(tmp_path))
     assert hf_repo._safe_dest(base, "model.gguf") == os.path.join(base, "model.gguf")
-    assert hf_repo._safe_dest(base, "sub/dir/model.gguf") == os.path.join(base, "sub/dir/model.gguf")
+    # component-wise join: _safe_dest normalizes through realpath, so on
+    # Windows the expectation must be built per-component too — joining the
+    # "sub/dir/..." string verbatim would keep forward slashes there (C3)
+    assert hf_repo._safe_dest(base, "sub/dir/model.gguf") == os.path.join(base, "sub", "dir", "model.gguf")
     for hostile in ["../escape.gguf", "sub/../../escape", "/etc/passwd", "..\\win.gguf", "C:\\evil.gguf"]:
         with pytest.raises(hf_repo.RepoError):
             hf_repo._safe_dest(base, hostile)

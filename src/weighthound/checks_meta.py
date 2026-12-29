@@ -112,9 +112,9 @@ CHECKS: dict[str, CheckMeta] = {
     "PICKLE-001": CheckMeta(
         "PICKLE-001", "pickle", "Dangerous global reference",
         "A GLOBAL/STACK_GLOBAL opcode references a module.function on the "
-        "curated dangerous table (os.system, posix.system, subprocess.Popen, "
+        "curated dangerous table (os.system, posix.system, nt.system, subprocess.Popen, "
         "builtins.eval/exec, sockets, ctypes, …) or an execution-shaped "
-        "os/posix name (exec*/spawn*/fork*/system/popen*).",
+        "os/posix/nt name (exec*/spawn*/fork*/system/popen*).",
         "PyTorch .bin files are pickle streams: on load, Python calls "
         "whatever globals the stream names — arbitrary code execution, the "
         "single most common model-file threat. Severity follows the curated "

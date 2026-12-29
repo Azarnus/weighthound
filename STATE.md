@@ -224,32 +224,17 @@ this project starts here.
     throwaway venv on this machine: `pip install weighthound` from
     PyPI → 0.2.0, then identify/scan/explain all correct (rce.pkl →
     CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
-    (b) first green **CI** run — the project's first real CI runs (every
-    push since `4ca3f01`) were **red**. C1 fixed + verified (ubuntu legs
-    4/4 green on `fc2db6b`). C2 (locale-dependent test reads) fixed and
-    verified under `LC_ALL=C` — but a cp1252 probe disproved the
-    Windows-mechanism claim (defect register, C2 post-script), so the
-    **Windows root cause is open**; the `87ff946` run kept Windows 4/4
-    red (C2 confirmed NOT the Windows cause — cp1252 probe; CRLF-checkout
-    and fixture-generator-encoding hypotheses also eliminated by local
-    probes). New diagnostic channel: `scripts/ci_annotate.py` (wired into
-    ci.yml with `if: failure()`; test-job permissions `contents: read` +
-    `checks: write` per the R1 lesson) publishes failed-test details —
-    including the runner's locale encoding — as anonymously-readable
-    check-run annotations, since job logs are sign-in-gated even on
-    public repos. The next red run self-documents its cause;
-    Annotator v1's POST was silently rejected (API docs check proved
-    it: annotations REQUIRE path/start_line/end_line — v1 omitted
-    end_line; the 422 went to the gated log, by the best-effort
-    design). v2: annotations only with full location (location-less
-    findings move to output.text), output.text carries runner env +
-    log tails, and a two-stage POST — on any rejection a minimal
-    check run carries the API's own error, so even a publisher failure
-    is readable without log access. Locally verified: schema-complete
-    annotation on a realistic log, no-failure/empty-log paths (0
-    annotations, no crash), two-stage 401 -> exit 0.
-    owner-pasted step logs still welcome. M06's "never executed" caveat
-    closes when all 12 matrix jobs are green.
+    (b) first green **CI** run — every push since `4ca3f01` was red until
+    the Windows cause was found. Trail: C1 (raw fixture path; fixed —
+    ubuntu 4/4 green on `fc2db6b`); C2 (locale-dependent test reads;
+    fixed — but a cp1252 probe proved it was NOT the Windows cause);
+    `scripts/ci_annotate.py` v2 (v1's payload was schema-invalid — see
+    defect register — v2 publishes failure details as anonymously-
+    readable check-run annotations) delivered the answer on `6aa3442`:
+    Windows failed 6 tests = defect **C3** (fixed). Awaiting the
+    all-green run; macOS legs have been stuck in GitHub's queue (capacity
+    lag, not failure). M06's "never executed" caveat closes when all 12
+    matrix jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;
@@ -348,6 +333,28 @@ this project starts here.
      content there is provably ASCII (json.dumps defaults to
      ensure_ascii), so no live defect; pinned for consistency with the
      lesson.
+   - **C3 (2026-12-29, found by the annotator on the `6aa3442` run,
+     fixed same day):** the first *legible* Windows report (6 failed /
+     132 passed / 1 skipped on all four legs — the 1 skip is the FIFO
+     test, guarded) exposed two classes. (1) **Product gap:** `os.system`
+     pickles as `posix.system` on Linux but `nt.system` on Windows (the
+     fixture generator pickles the host's reference), and the dangerous
+     table + exec-prefix rule covered only os/posix → an `nt.system` RCE
+     payload scored LOW "unusual global reference" instead of CRITICAL
+     **on any host**. Fixed: `("nt","system")` CRITICAL in the table,
+     exec-prefix modules extended to `nt` (nt.spawnl etc.), threat-model
+     note + checks_meta text updated; new host-independent unit test over
+     `_judge_global` (os/posix/nt system + nt.spawnl → CRITICAL; nt.stat
+     stays INFO — no false-positive creep). (2) Platform-dependent *test
+     expectations*: hardcoded `("posix","system")` assertions (now
+     alias-aware, with a comment saying why) and `os.path.join(base,
+     "sub/dir/x")` in the `_safe_dest` test — which keeps forward slashes
+     on Windows while the product normalizes via realpath (product
+     correct; expectation now component-wise). Lessons: a file's verdict
+     must never depend on the scanning host; fixture aliases are
+     host-dependent by construction and tests must say so; and the
+     annotation channel paid for itself on the first run it could
+     actually publish. Suite: 140 passed (incl. `LC_ALL=C PYTHONUTF8=0`).
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

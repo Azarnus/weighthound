@@ -129,6 +129,40 @@ Honest limits, stated up front:
   or HF's safetensors audit — it is a fast local first pass with no
   dependencies.
 
+## Testing & CI
+
+The test suite (140 tests against synthetic fixtures — never executed)
+runs on GitHub Actions on every push: **Ubuntu, Windows, and macOS ×
+Python 3.11–3.14**. Platform-specific behavior (Windows console
+encoding guards, pickle `GLOBAL` platform aliases like `posix.system`
+vs `nt.system`) is exercised on real runners, not just simulated.
+
+Verified status as of 2026-12-29:
+
+| Platform | py3.11 | py3.12 | py3.13 | py3.14 |
+|---|---|---|---|---|
+| Ubuntu | ✅ | ✅ | ✅ | ✅ |
+| Windows | ✅ | ✅ | ✅ | ✅ |
+| macOS | ⚠️¹ | ✅ | ✅ | ✅ |
+
+¹ **macOS + py3.11 is an infrastructure limitation, not a code
+problem.** GitHub currently auto-cancels queued macOS jobs after ~15
+minutes when no runner can be acquired (an ongoing macOS-arm64
+capacity crunch, reported since at least Nov 2026 — community
+discussions [#212075](https://github.com/orgs/community/discussions/212075)
+and [#214411](https://github.com/orgs/community/discussions/214411)).
+The CI serializes the macOS jobs (`max-parallel: 1`) so each Python
+version gets its own queue window, but the py3.11 leg has repeatedly
+been blocked by capacity. The suite itself passes on macOS (three
+Python versions), and weighthound is pure-stdlib Python that runs
+anywhere Python ≥ 3.11 runs.
+
+Note: runs on the [Actions page](https://github.com/Azarnus/weighthound/actions)
+may show a red "failure" status purely from these queue cancellations —
+that is not a test failure; the suite is green everywhere it can run
+today. Full evidence and the closure rationale live in `STATE.md`
+(Next, item 1(b)) and in the comments of `.github/workflows/ci.yml`.
+
 ## Development
 
 ```sh

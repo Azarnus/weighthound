@@ -295,6 +295,16 @@ this project starts here.
     a red badge from the py3.11 cancellation — paperwork, not
     regression. Remaining backlog (action version bumps etc.) rides
     with future commits, owner's call.
+    First folded in (owner transparency request, 2026-12-29):
+    **docs update** — README "Testing & CI" section (per-platform
+    verified-status table; the macOS/py3.11 capacity limit documented
+    user-facing, with community references), CHANGELOG [Unreleased]
+    (the C3 detection fix — it changes scan verdicts — plus CI
+    topology + annotator), AGENTS.md CI note. The closing run
+    (52607185870) cancelled py3.11 again as well — now 11/11 since
+    `fc2db6b`; its py3.13/3.14 legs were still queued at writing
+    time. The macOS limitation is now user-facing, not just an
+    internal record.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

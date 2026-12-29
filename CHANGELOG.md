@@ -6,6 +6,31 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Pickle audit: Windows `nt.*` execution aliases (`nt.system`,
+  `nt.spawnl`, …) now score **CRITICAL** — previously only the `os`/
+  `posix` aliases were covered by the curated table and the exec-prefix
+  rule, so a payload using the Windows alias scored LOW "unusual global
+  reference" **on any host** (defect C3, found by the first
+  cross-platform CI run, 2026-12-29). New host-independent regression
+  test pins every alias (`os`/`posix`/`nt` `.system`, `nt.spawnl`);
+  `nt.stat` & friends stay INFO — no false-positive creep.
+
+### Changed
+
+- CI: the macOS legs moved to their own job serialized with
+  `max-parallel: 1` — a workaround for GitHub's macOS-arm64 runner
+  capacity crunch (the platform auto-cancels queued hosted jobs after
+  ~15 min without a runner; community #212075/#214411). Coverage
+  unchanged (3 OSes × py3.11–3.14).
+- `scripts/ci_annotate.py` (dev tooling): publishes failed-test
+  details as check-run annotations — anonymously readable, unlike job
+  logs on a public repo.
+- README: new "Testing & CI" section with the honest per-platform
+  verified status; the macOS CI limitation is now documented for users
+  (owner transparency request, 2026-12-29).
+
 ## [0.2.0] — 2026-12-28
 
 ### Added

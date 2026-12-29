@@ -29,7 +29,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md] [--html R.html]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
 - `.venv/bin/python -m weighthound scan-repo <hf-repo-id> [--list] [--revision REF] [--max-download-mb N] [--include GLOB] [--exclude GLOB] [--out R.json] [--md R.md] [--html R.html]` — fetch a Hugging Face **model** repo, verify each download against HF's declared LFS sha256, then run the static audits; downloads go to a throwaway temp dir (default cap 64 MB/file; `0` = no cap). Optional `HF_TOKEN` env for gated repos. Models only in v1 (datasets = fast-follow).
 - `.venv/bin/python -m weighthound explain [CHECK-ID...]` — why a check exists and why its severity; no args = catalog of all 36 checks. Rationale registry: `src/weighthound/checks_meta.py` (single source of truth; a consistency test fails the suite when a `check_id` literal lacks an entry).
-- `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml`.
+- `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml` — macOS is a separate job serialized with `max-parallel: 1`, a workaround for GitHub's macOS-arm64 runner crunch (queued jobs are auto-cancelled after ~15 min without a runner). Read the ci.yml comments before touching the topology.
 
 ## Hard rules (enforced by the owner, not by tooling)
 
@@ -65,4 +65,4 @@ Python for tests. Local-first: everything runs on the owner's machine.
   decision). Commit author name is "Azarnus" — history was
   rewritten 2026-12-27, so pre-rewrite SHAs in old notes are stale. See
   STATE.md — it is the single source of truth; do not claim capabilities
-  that are not in the tree. Re-audit this section after any long pause.
+  that are not in the tree. Re-audit this section after any long pause. CI verified across 3 OSes 2026-12-29: ubuntu 4/4 + windows 4/4 + macos py3.12/3.13/3.14 green; macOS py3.11 is blocked by the platform's runner-capacity crunch (cancelled in queue, never executed tests) — user-facing documentation: README "Testing & CI"; closure record: STATE.md Next 1(b).

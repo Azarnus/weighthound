@@ -229,8 +229,16 @@ this project starts here.
     4/4 green on `fc2db6b`). C2 (locale-dependent test reads) fixed and
     verified under `LC_ALL=C` — but a cp1252 probe disproved the
     Windows-mechanism claim (defect register, C2 post-script), so the
-    **Windows root cause is open**; awaiting owner-pasted Windows step
-    logs + the `fe24d22` run result. M06's "never executed" caveat
+    **Windows root cause is open**; the `87ff946` run kept Windows 4/4
+    red (C2 confirmed NOT the Windows cause — cp1252 probe; CRLF-checkout
+    and fixture-generator-encoding hypotheses also eliminated by local
+    probes). New diagnostic channel: `scripts/ci_annotate.py` (wired into
+    ci.yml with `if: failure()`; test-job permissions `contents: read` +
+    `checks: write` per the R1 lesson) publishes failed-test details —
+    including the runner's locale encoding — as anonymously-readable
+    check-run annotations, since job logs are sign-in-gated even on
+    public repos. The next red run self-documents its cause;
+    owner-pasted step logs still welcome. M06's "never executed" caveat
     closes when all 12 matrix jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the

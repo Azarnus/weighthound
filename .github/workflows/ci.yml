@@ -9,6 +9,12 @@ jobs:
   test:
     name: ${{ matrix.os }} / py${{ matrix.python }}
     runs-on: ${{ matrix.os }}
+    # R1 lesson: an explicit permissions block REPLACES the token defaults —
+    # contents: read keeps actions/checkout working; checks: write lets
+    # scripts/ci_annotate.py publish failure details as annotations.
+    permissions:
+      contents: read
+      checks: write
     strategy:
       fail-fast: false
       matrix:
@@ -27,15 +33,48 @@ jobs:
       # tests/conftest.py auto-generates tests/fixtures/generated/ on
       # first use — no separate fixture step needed. Fixtures are
       # synthetic and never executed (see scripts/make_fixtures.py).
+      #
+      # Output goes to pytest.log so the failure-annotation step below can
+      # publish details without log access (job logs are sign-in-gated even
+      # on public repos). `shell: bash` keeps behavior identical on all
+      # three OSes — under pwsh a mid-script failure would not reliably
+      # propagate the exit code.
       - name: Run test suite
-        run: python -m pytest tests/ -q
+        shell: bash
+        run: |
+          set +e
+          python -m pytest tests/ -q > pytest.log 2>&1
+          rc=$?
+          set -e
+          cat pytest.log
+          exit $rc
 
       - name: CLI smoke test
+        shell: bash
         run: |
-          python -m weighthound --version
-          python scripts/make_fixtures.py
-          python -m weighthound scan tests/fixtures/generated/benign.gguf
-          python -m weighthound scan tests/fixtures/generated/benign.safetensors
+          set +e
+          (
+            set -e
+            python -m weighthound --version
+            python scripts/make_fixtures.py
+            python -m weighthound scan tests/fixtures/generated/benign.gguf
+            python -m weighthound scan tests/fixtures/generated/benign.safetensors
+          ) > smoke.log 2>&1
+          rc=$?
+          set -e
+          cat smoke.log
+          exit $rc
+
+      # Publishes failed-test details as check-run annotations, which ARE
+      # anonymously readable (unlike job logs). Best-effort: the script
+      # always exits 0, so it can never mask the real failure.
+      - name: Surface failure details as annotations
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_NAME: ${{ matrix.os }} / py${{ matrix.python }}
+        run: python scripts/ci_annotate.py
 
   build:
     name: Package build check

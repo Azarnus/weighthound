@@ -45,7 +45,7 @@ def make_store(tmp_path, *, tamper=False, missing=False, size_lie=False,
         ],
     }
     text = "{not json" if broken_manifest else json.dumps(manifest)
-    (mdir / "latest").write_text(text)
+    (mdir / "latest").write_text(text, encoding="utf-8")
     return str(store)
 
 

@@ -226,12 +226,12 @@ this project starts here.
     CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
     (b) first green **CI** run — the project's first real CI runs (every
     push since `4ca3f01`) were **red**. C1 fixed + verified (ubuntu legs
-    4/4 green on `fc2db6b`); the Windows legs then exposed **C2** (two
-    tests read UTF-8 reports with a locale-dependent `open()` — cp1252 on
-    Windows runners → UnicodeDecodeError). Both fixed; awaiting the
-    all-green run — monitorable via the public API now that the repo is
-    public. M06's "never executed" caveat closes when all 12 matrix
-    jobs are green.
+    4/4 green on `fc2db6b`). C2 (locale-dependent test reads) fixed and
+    verified under `LC_ALL=C` — but a cp1252 probe disproved the
+    Windows-mechanism claim (defect register, C2 post-script), so the
+    **Windows root cause is open**; awaiting owner-pasted Windows step
+    logs + the `fe24d22` run result. M06's "never executed" caveat
+    closes when all 12 matrix jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;
@@ -304,18 +304,32 @@ this project starts here.
      test now requests conftest's `fx` fixture (the canonical
      generation trigger). Lesson: a green local suite ≠ green CI;
      fixtures must come from the conftest API, never raw paths.
-   - **C2 (2026-12-29, caught by the first Windows CI legs, fixed
-     same day):** two tests read tool-written JSON reports with a
+   - **C2 (2026-12-29, found while chasing the red Windows CI legs,
+     fixed same day):** two tests read tool-written JSON reports with a
      locale-dependent `open()` (`test_cli.py::test_scan_over_fixture_dir`,
      `test_ollama_verify.py::test_cli_ollama_verify`). The reports are
      UTF-8 (product code pins encoding everywhere — re-audited), but the
-     test reads used the locale encoding: ascii under `LC_ALL=C`
-     (reproduced on Linux) and **cp1252 on Windows runners** →
-     `UnicodeDecodeError` → all 4 windows legs red while ubuntu/macos
-     (UTF-8 locales) passed. Fixed: explicit `encoding="utf-8"` at both
-     call sites; verified full suite green under `LC_ALL=C PYTHONUTF8=0`
-     — no env crutches, the tests are now locale-independent. Lesson:
-     every read of tool-written text in tests must pin encoding="utf-8".
+     test reads used the locale encoding: under `LC_ALL=C` (ascii) that
+     is a hard `UnicodeDecodeError` — reproduced on Linux (2 failed /
+     137 passed pre-fix). Fixed: explicit `encoding="utf-8"` at both
+     call sites; full suite green under `LC_ALL=C PYTHONUTF8=0` — no
+     env crutches. Lesson: every read of tool-written text in tests must
+     pin encoding="utf-8".
+     **Post-script (probe, same day) — Windows cause NOT confirmed:** an
+     empirical cp1252 probe on a real 27 KB report (its only non-ascii
+     char is the em-dash U+2014 → bytes e2 80 94, all defined in cp1252;
+     zero of the five cp1252-undefined bytes 81/8D/8F/90/9D) shows
+     cp1252 decoding *succeeds* (mojibake, no exception) — so C2 alone
+     cannot explain the red Windows legs. Job logs stay sign-in-gated
+     even on a public repo (logs API: 403 for anonymous; website:
+     "Sign in to view logs"), so the Windows root cause is **open**
+     pending owner-pasted step logs; the `fe24d22` run will show
+     empirically whether the C2 fix changed anything on Windows.
+     Follow-up (same day): pinned encoding="utf-8" on the two test-side
+     `write_text()` calls (`test_identify.py`, `test_ollama_verify.py`) —
+     content there is provably ASCII (json.dumps defaults to
+     ensure_ascii), so no live defect; pinned for consistency with the
+     lesson.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

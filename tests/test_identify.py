@@ -121,7 +121,7 @@ def test_collect_targets_filters_and_dedupes(tmp_path, fx):
     d.mkdir()
     shutil.copyfile(fx("benign.gguf"), d / "a.gguf")
     shutil.copyfile(fx("benign.safetensors"), d / "b.safetensors")
-    (d / "notes.txt").write_text("noise")
+    (d / "notes.txt").write_text("noise", encoding="utf-8")
     (d / ".git").mkdir()
     (d / ".git" / "junk.gguf").write_bytes(b"GGUF")  # skipped dir
     targets = collect_targets([str(d)])

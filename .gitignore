@@ -27,3 +27,6 @@ samples/
 # OS / editor noise
 .DS_Store
 *.swp
+# uv run would regenerate this lockfile; the dev flow is pip-based (AGENTS.md)
+# and the project has zero runtime deps, so it is meaningless here.
+uv.lock

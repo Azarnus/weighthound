@@ -42,6 +42,13 @@ PATH; works on Linux, macOS, and Windows):
 pipx install weighthound
 ```
 
+Or, if you have [uv](https://docs.astral.sh/uv/) (same isolation, much
+faster):
+
+```sh
+uv tool install weighthound
+```
+
 **From source:**
 
 ```sh

@@ -18,7 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS split out into test-macos below: GitHub auto-cancels hosted
+        # macOS jobs that don't acquire a runner within ~15 min of queueing
+        # (ongoing arm64 capacity crunch — see test-macos comment).
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +77,81 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOB_NAME: ${{ matrix.os }} / py${{ matrix.python }}
+        run: python scripts/ci_annotate.py
+
+  # macOS lives in its own job, SERIALIZED (max-parallel: 1).
+  #
+  # Why: GitHub's platform auto-cancels any hosted job that fails to
+  # acquire a runner within ~15 minutes of entering the provisioning
+  # queue — an ongoing macOS-arm64 capacity crunch reported since at
+  # least Nov 2026 (community discussions #212075 and #214411 — the
+  # latter our exact shape: 4x macos-latest py3.11-3.14 cancelled at
+  # ~15 min while Linux/Windows pass; actions/runner#4833; githubstatus
+  # shows "operational" because the give-up threshold is not an
+  # incident). Verified locally: all six cancelled legs of runs
+  # 52582487144/52585726880 span exactly 15.0 min; no timeout or
+  # concurrency in this file; no manual cancels.
+  #
+  # Effect: with 4 macOS jobs queued at once, ~1 runner slot frees per
+  # 15-min window, so 3 legs die every run. Serialized, each version
+  # requests a runner only when its turn comes — a fresh 15-min window
+  # each. Coverage is identical (3 OSes x py3.11-3.14); only the
+  # execution topology changed.
+  test-macos:
+    name: macos-latest / py${{ matrix.python }}
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      checks: write
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install (editable + dev extras)
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run test suite
+        shell: bash
+        run: |
+          set +e
+          python -m pytest tests/ -q > pytest.log 2>&1
+          rc=$?
+          set -e
+          cat pytest.log
+          exit $rc
+
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          set +e
+          (
+            set -e
+            python -m weighthound --version
+            python scripts/make_fixtures.py
+            python -m weighthound scan tests/fixtures/generated/benign.gguf
+            python -m weighthound scan tests/fixtures/generated/benign.safetensors
+          ) > smoke.log 2>&1
+          rc=$?
+          set -e
+          cat smoke.log
+          exit $rc
+
+      # Same annotator as the test job; JOB_NAME spelled literally because
+      # matrix.os is undefined in this job.
+      - name: Surface failure details as annotations
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_NAME: macos-latest / py${{ matrix.python }}
         run: python scripts/ci_annotate.py
 
   build:

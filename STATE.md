@@ -238,8 +238,24 @@ this project starts here.
     macOS legs were cancelled while queued (who cancelled: to confirm —
     likely a browser cancel click; cancellation is not a test failure,
     and the run-level conclusion reads "failure" only because of them).
-    First failure-free run in project history. M06's "never executed"
-    caveat closes on the next all-green run — this docs push triggers
+    First failure-free run in project history (twice over). The three
+    macOS legs per run were NOT manually cancelled (owner confirms) —
+    GitHub's platform auto-cancels hosted macOS jobs that don't acquire
+    a runner within ~15 min of queueing: all six cancelled legs of runs
+    52582487144 / 52585726880 span exactly 15.0 min (timestamps
+    verified; no timeout or concurrency in ci.yml). Ongoing macOS-arm64
+    capacity crunch since at least Nov 2026 (community discussions
+    #212075 and #214411 — the latter an exact mirror: 4x macos-latest
+    py3.11-3.14 cancelled at ~15 min while Linux/Windows pass;
+    actions/runner#4833; githubstatus shows no incident — the give-up
+    threshold is observed behavior, not documented). Mitigation (this
+    push): macOS split into its own job with max-parallel: 1 — each
+    version requests a runner on its turn (a fresh 15-min window)
+    instead of 4 jobs competing for ~1 slot per window; coverage
+    identical (3 OS x py3.11-3.14). If the crunch outlasts that, the
+    fallback is closing M06's caveat on the 10/12 matrix evidence +
+    this documentation (owner decision). M06's "never executed" caveat
+    closes on the next all-green run.
     one.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the

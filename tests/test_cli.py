@@ -38,7 +38,7 @@ def test_scan_over_fixture_dir(capsys, fixtures_dir, tmp_path):
     # M02: gguf audits registered → malicious GGUF fixtures must exit 1
     assert rc == 1
     assert os.path.exists(out_json)
-    report = json.loads(open(out_json).read())
+    report = json.loads(open(out_json, encoding="utf-8").read())
     # 31 model-like fixtures (not_a_model.txt and README.txt excluded)
     assert report["summary"]["files_scanned"] == 31
     assert report["summary"]["exit_code"] == 1

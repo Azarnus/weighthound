@@ -225,11 +225,11 @@ this project starts here.
     PyPI → 0.2.0, then identify/scan/explain all correct (rce.pkl →
     CRITICAL PICKLE-001 exit 1; benign.gguf → CLEAN exit 0);
     (b) first green **CI** run — the project's first real CI runs (every
-    push since `4ca3f01`) were **red**: 12/12 test jobs failed at the
-    pytest step while the package-build job stayed green — defect C1
-    below (test-only; product code unaffected). Fixed + verified the way
-    CI sees it (fresh clone + clean venv → 139 passed); awaiting the
-    green run — monitorable via the public API now that the repo is
+    push since `4ca3f01`) were **red**. C1 fixed + verified (ubuntu legs
+    4/4 green on `fc2db6b`); the Windows legs then exposed **C2** (two
+    tests read UTF-8 reports with a locale-dependent `open()` — cp1252 on
+    Windows runners → UnicodeDecodeError). Both fixed; awaiting the
+    all-green run — monitorable via the public API now that the repo is
     public. M06's "never executed" caveat closes when all 12 matrix
     jobs are green.
     **Post-publication integrity check (2026-12-29):** the wheel was
@@ -304,6 +304,18 @@ this project starts here.
      test now requests conftest's `fx` fixture (the canonical
      generation trigger). Lesson: a green local suite ≠ green CI;
      fixtures must come from the conftest API, never raw paths.
+   - **C2 (2026-12-29, caught by the first Windows CI legs, fixed
+     same day):** two tests read tool-written JSON reports with a
+     locale-dependent `open()` (`test_cli.py::test_scan_over_fixture_dir`,
+     `test_ollama_verify.py::test_cli_ollama_verify`). The reports are
+     UTF-8 (product code pins encoding everywhere — re-audited), but the
+     test reads used the locale encoding: ascii under `LC_ALL=C`
+     (reproduced on Linux) and **cp1252 on Windows runners** →
+     `UnicodeDecodeError` → all 4 windows legs red while ubuntu/macos
+     (UTF-8 locales) passed. Fixed: explicit `encoding="utf-8"` at both
+     call sites; verified full suite green under `LC_ALL=C PYTHONUTF8=0`
+     — no env crutches, the tests are now locale-independent. Lesson:
+     every read of tool-written text in tests must pin encoding="utf-8".
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

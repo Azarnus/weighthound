@@ -111,7 +111,7 @@ def test_cli_ollama_verify(tmp_path, capsys):
     out_json = str(tmp_path / "ov.json")
     rc = cli.main(["ollama-verify", "--store", store, "--out", out_json, "-q"])
     assert rc == 1
-    report = json.loads(open(out_json).read())
+    report = json.loads(open(out_json, encoding="utf-8").read())
     assert report["command"] == "ollama-verify"
     assert report["store_summary"]["layers_checked"] == 2
     assert any(

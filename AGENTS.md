@@ -58,7 +58,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
   self-explaining reports, pre-release bug bounty: 3 defects found +
   fixed — FIFO hang, silent depth-cap truncation, whole-scan abort on
   unknown zip versions — plus the deterministic `scripts/fuzz_bounty.py`
-  harness). **Tests: 221 passed** (2026-12-30; mission 11: `weighthound
+  harness). **Tests: 222 passed** (2026-12-31; mission 11: `weighthound
   demo` + invisible-Unicode stego check + `examples/` with a
   byte-for-byte regen-diff test; mission 12: leftover-bytes carving +
   entropy (GGUF-010/ST-007, real-file validated); mission 13: range-lite
@@ -66,12 +66,16 @@ Python for tests. Local-first: everything runs on the owner's machine.
   real 2.2 GiB HF GGUF); mission 14: Tier 2 — Python lexical audit
   (PY-001..008, token-level via stdlib tokenize) + template/prompt-file
   audit (TPL-001..004, GGUF chat-template wiring included). Registry
-  now 54 checks. See STATE.md Next items 2+3+4+5). Tagged `v0.2.0` (=
-  M00–M10) on
+  now 54 checks; defect W1 fixed en route (platform-canonical pickle
+  fixtures — Windows CI red since mission 11, missed in those checks;
+  lesson: CI gates assert CONCLUSIONS). **Tests: 222 passed**.)
+  **RELEASED `v0.3.0` 2026-12-31** (tag `d8d81a9`; PyPI 0.3.0 live,
+  trusted publishing first-try; owner tool upgraded). Earlier tagged
+  `v0.2.0` (= M00–M10) on
   2026-12-28 and **published to PyPI 2026-12-29** (0.2.0 live; trusted
   publishing permanent — future releases = push a `v*` tag). Repo:
   github.com/Azarnus/weighthound (**public since 2026-12-29**, owner
   decision). Commit author name is "Azarnus" — history was
   rewritten 2026-12-27, so pre-rewrite SHAs in old notes are stale. See
   STATE.md — it is the single source of truth; do not claim capabilities
-  that are not in the tree. Re-audit this section after any long pause. CI verified across 3 OSes 2026-12-29: ubuntu 4/4 + windows 4/4 + macos py3.12/3.13/3.14 green; macOS py3.11 is blocked by the platform's runner-capacity crunch (cancelled in queue, never executed tests) — user-facing documentation: README "Testing & CI"; closure record: STATE.md Next 1(b).
+  that are not in the tree. Re-audit this section after any long pause. CI verified across 3 OSes at the v0.3.0 gate 2026-12-31: ubuntu 4/4 + windows 4/4 + macos py3.11/3.12/3.13 green; macOS py3.14 cancelled in queue (runner-capacity crunch — which version it hits varies run to run; never a code failure) — user-facing documentation: README "Testing & CI"; closure record: STATE.md Next 1(b) + mission-14 file.

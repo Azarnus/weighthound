@@ -196,33 +196,37 @@ Honest limits, stated up front:
 
 ## Testing & CI
 
-The test suite (140 tests against synthetic fixtures — never executed)
+The test suite (222 tests against synthetic fixtures — never executed)
 runs on GitHub Actions on every push: **Ubuntu, Windows, and macOS ×
 Python 3.11–3.14**. Platform-specific behavior (Windows console
 encoding guards, pickle `GLOBAL` platform aliases like `posix.system`
-vs `nt.system`) is exercised on real runners, not just simulated.
+vs `nt.system`) is exercised on real runners, not just simulated —
+and since v0.3.0 the malicious-pickle fixtures themselves are
+canonicalized to byte-identical output on every platform
+(defect W1), so even the committed example reports are cross-platform.
 
-Verified status as of 2026-12-30:
+Verified status at the v0.3.0 gate (2026-12-31):
 
 | Platform | py3.11 | py3.12 | py3.13 | py3.14 |
 |---|---|---|---|---|
 | Ubuntu | ✅ | ✅ | ✅ | ✅ |
 | Windows | ✅ | ✅ | ✅ | ✅ |
-| macOS | ⚠️¹ | ✅ | ✅ | ✅ |
+| macOS | ✅ | ✅ | ✅ | ⚠️¹ |
 
-¹ **macOS + py3.11 is an infrastructure limitation, not a code
-problem.** GitHub currently auto-cancels queued macOS jobs after ~15
-minutes when no runner can be acquired (an ongoing macOS-arm64
+¹ **A queued macOS leg is an infrastructure limitation, not a code
+problem — and which Python version it hits varies run to run**
+(py3.11 during the v0.2.0 era; py3.14 at the v0.3.0 gate, where
+3.11–3.13 all passed). GitHub auto-cancels queued macOS jobs after
+~15 minutes when no runner can be acquired (an ongoing macOS-arm64
 capacity crunch, reported since at least Nov 2026 — community
 discussions [#212075](https://github.com/orgs/community/discussions/212075)
 and [#214411](https://github.com/orgs/community/discussions/214411)).
 The CI serializes the macOS jobs (`max-parallel: 1`) so each Python
-version gets its own queue window. The py3.11 leg was blocked by
-capacity in 11 of 12 attempts — it finally completed **green** on
-2026-12-30 (run 52614307732), so the cell can pass; what is scarce
-is runner availability, not code. The suite passes on macOS across
-three Python versions, and weighthound is pure-stdlib Python that
-runs anywhere Python ≥ 3.11 runs.
+version gets its own queue window; the py3.11 leg finally completed
+**green** on 2026-12-30 (run 52614307732), so the cells can pass —
+what is scarce is runner availability, not code. The suite passes on
+macOS across three Python versions at the v0.3.0 gate, and weighthound
+is pure-stdlib Python that runs anywhere Python ≥ 3.11 runs.
 
 Note: runs on the [Actions page](https://github.com/Azarnus/weighthound/actions)
 may show a red "failure" status purely from these queue cancellations —

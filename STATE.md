@@ -398,23 +398,21 @@ this project starts here.
    (created, never executed), demo 21 picks, examples +3 pairs
    (injection/py_dropper/Modelfile_evil). Mission file:
    docs/handoffs/mission-14-tier2-python-template.md.
-   **NEXT: release v0.3.0 — tag target `01fb599`, CI gate pending.**
-   Release prep done (`119d1c7`: version 0.3.0, CHANGELOG dated,
-   examples regenerated; `uv build` verified locally). CI queue stalled
-   ~50 min (Actions-side dispatch stall), then completed: ubuntu 4/4 +
-   macos 3/4 green, **windows 4/4 FAILED → defect W1**: pickle fixtures
-   embed the build platform's os.system module ('posix'/'nt'), breaking
-   the examples regen-diff on Windows. W1 FIXED in `01fb599`
-   (`demo._canon_pickle` canonicalizes the module token; new
-   regression test enforces it on every host incl. a Windows-encoding
-   simulation). **Process failure recorded:** Windows was red on all 4
-   legs since mission 11 (`2f09a54`, `5082a38`, `bf8772e`) and those
-   CI checks missed the conclusions — lesson: assert CONCLUSIONS, never
-   just statuses. Suite: **222 passed** (both locales); examples regen
-   diff EMPTY on Linux (bytes unchanged). Runbook: mission file
-   "Release runbook" — gate on `01fb599` (assert conclusions; macos
-   cancelled legs need a green re-run), then tag → push → verify PyPI
-   → upgrade tool → sync docs.
+   **RELEASED v0.3.0 (2026-12-31).** Final gate on `d8d81a9`:
+   12/13 legs success (ubuntu 4/4, windows 4/4 — W1 fix confirmed on
+   real Windows, macos 3.11/3.12/3.13, build check); macos py3.14
+   cancelled in queue (capacity artifact). Owner: ship per v0.2.0
+   precedent. Tag `v0.3.0` pushed → **PyPI 0.3.0 live** (wheel sha256
+   1f010a57...b157, sdist 4d78440d...ebfc5); owner's tool upgraded
+   (`weighthound 0.3.0`). En route: **defect W1** (pickle fixtures
+   embed the build platform's os.system module 'posix'/'nt' — Windows
+   CI red on all 4 legs since mission 11, missed in those missions'
+   checks; fixed via `demo._canon_pickle` + host-independent
+   regression test; lesson: CI gates assert CONCLUSIONS, never just
+   statuses). Suite **222 passed** (both locales). README Testing & CI
+   refreshed (222 tests, gate table, generalized macOS footnote).
+   Mission file: mission-14-tier2-python-template.md (RELEASE SHIPPED
+   section, actual outputs pasted).
 6. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 7. Later, by demand: SARIF output / GitHub Action for CI integration;

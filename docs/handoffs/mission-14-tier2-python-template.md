@@ -242,7 +242,46 @@ no-op on Linux, rewrite on Windows). Fixed; lesson recorded: a
 cross-platform test must never assume the host's native encoding is
 the canonical one.
 
-## Release runbook — tag target MOVED to `01fb599` (W1 fix)
+## RELEASE v0.3.0 — SHIPPED (2026-12-31)
+
+Final gate on `d8d81a9` (W1.2 fix): **12/13 legs success** — ubuntu
+4/4, windows 4/4 (W1 fix confirmed on real Windows), macos
+py3.11/3.12/3.13, Package build check; **macos py3.14 cancelled in
+queue** (capacity artifact, tests never executed). Owner decision
+("Almost ALL green! ... Looks good enough to me tho! Your call"):
+ship per the v0.2.0 precedent — the cancelled leg is a runner-
+availability artifact, the identical code passed on three other
+macOS versions and all 8 ubuntu/windows legs; README "Testing & CI"
+updated (222 tests, v0.3.0 gate table, footnote generalized: the
+affected macOS version varies run to run).
+
+Tag + publish (actual output):
+
+```
+$ git tag -a v0.3.0 d8d81a9 -m "weighthound v0.3.0: Tier 2 — ..." && git push origin v0.3.0
+ * [new tag]         v0.3.0 -> v0.3.0
+
+$ curl -s https://pypi.org/pypi/weighthound/json
+PyPI latest: 0.3.0
+releases: ['0.2.0', '0.3.0']
+  weighthound-0.3.0-py3-none-any.whl 108955 B
+    sha256 1f010a573a068e187bfe8ef2fb5b21b80193d2233281410f8b3c9a1ef499b157
+  weighthound-0.3.0.tar.gz 134747 B
+    sha256 4d78440d0d6b1c5df1b483217fd721da87203a7a601a2062dfa28183bcaebfc5
+requires_python: >=3.11
+
+$ ~/.local/bin/uv tool install --force weighthound
+ + weighthound==0.3.0
+$ weighthound --version
+weighthound 0.3.0
+```
+
+Trusted publishing worked first-try on the tag push. v0.3.0 contents:
+54 checks (PY-001..008, TPL-001..004 new), 222 tests, Tier 2 closes
+the trust_remote_code + prompt-injection surfaces; W1 (platform-
+canonical pickle fixtures) fixed en route.
+
+## Release runbook (SUPERSEDED — actual tag: `d8d81a9`, see above)
 
 Preconditions: version 0.3.0; CHANGELOG dated; examples regenerated
 (tool_version 0.3.0, byte-identical fixtures); suite **222 passed**

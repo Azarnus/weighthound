@@ -1,8 +1,8 @@
 # Mission 11 — user-facing evidence: demo, examples, stego check
 
-Status: **IN PROGRESS** — phase C done, phase D (stego) done, phase A
-(examples/) pending. This file is appended to as phases land; finished
-sections are never rewritten.
+Status: **COMPLETE** — phase C (demo), phase D (stego check), and
+phase A (examples/) all done and verified. This file is the record;
+finished sections are never rewritten.
 
 ## Scope
 
@@ -129,10 +129,37 @@ README "Try it in 60 seconds" block refreshed with the real 36-fixture /
 14-pick output; check count 36 → 39 in README + AGENTS.md; CHANGELOG
 [Unreleased] entry added.
 
-## Phase A — examples/ (PENDING)
+## Phase A — examples/ (DONE 2026-12-30)
 
-Planned: `scripts/make_examples.py` → `examples/benign/` (curated tiny
-real HF repos, verified CLEAN + commit SHAs pinned in a MANIFEST) +
-`examples/detections/` (one report per detection class from synthetic
-fixtures) + `tests/test_examples.py` regen-diff (normalizing
-`generated_at`) + README "Real reports" section.
+- `scripts/make_examples.py`: dev-side generator. `generate_detections()`
+  is a pure function (fixtures → normalized report texts) so the test
+  suite can import and diff it; `generate_benign()` scans the curated
+  real repo at a **commit-sha-pinned revision** (HF API at generation
+  time) and **refuses to produce output unless the verdict is CLEAN**.
+  Normalization: `generated_at`/Date → placeholder, temp paths → stable
+  labels. Benign reports need no path normalization — `scan_repo`
+  already reports repo-relative paths (`r.path = f.path`).
+- `examples/` (23 committed files): `benign/` (real repo, CLEAN,
+  pinned `33a976c7ab7d…`, 7 files 0.75 MiB), `detections/` (10 report
+  pairs, one per detection class incl. both stego classes),
+  `MANIFEST.json` (provenance: repo, full commit sha, per-file LFS
+  sha256, exit codes + fired check ids per example), `README.md`.
+- `tests/test_examples.py` (4 tests): byte-identical regen-diff of all
+  20 detection reports; MANIFEST ↔ disk consistency; benign clean +
+  pinned-revision + file-list checks; detection ↔ manifest exit-code /
+  check-id contract.
+- Defect caught during generation (pre-commit): the benign path
+  normalization computed an empty prefix → `str.replace("", "repo/")`
+  interleaved "repo/" between every character of the JSON. Fixed
+  (empty-prefix guard + removed unnecessary path logic — report paths
+  are repo-relative already).
+
+Verification (actual output, 2026-12-30):
+
+```
+157 passed in 0.79s          # 153 + 4 in tests/test_examples.py
+benign: sshleifer/tiny-distilbert-base-cased-distilled-squad
+        @ 33a976c7ab7d — CLEAN, 7 files
+grep -rl "repo/repo/" examples/   → (empty — corruption fixed)
+stego_tags.report.json: "decoded": "exfil data"   # stego evidence present
+```

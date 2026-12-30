@@ -8,6 +8,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `examples/` — committed, physically generated reports: a real tiny HF
+  repo (`sshleifer/tiny-distilbert-base-cased-distilled-squad`, pinned
+  commit sha, per-file LFS sha256s in `MANIFEST.json`) scanned CLEAN
+  with `scan-repo`, plus one report pair per detection class from the
+  synthetic fixtures (pickle RCE, nested pickle, SSTI template, URL
+  lures, invisible-Unicode stego ×2, bad offsets, ONNX/HDF5 lures).
+  `tests/test_examples.py` regenerates the detection reports and diffs
+  them byte-for-byte (dates/temp paths normalized) — the determinism
+  guarantee is enforced on every run; MANIFEST ↔ report consistency is
+  checked offline. Generator: `scripts/make_examples.py`
+  (`--skip-benign` = offline). Non-clean repos are never committed —
+  the script refuses.
 - **Invisible-Unicode steganography detection** (GGUF-009 / ST-006 /
   ONNX-006, shared module `unicode_stego.py`) — catches text that is
   invisible to a human reviewer but fully visible to the AI consuming

@@ -18,10 +18,11 @@ this project starts here.
   py3.11 platform-capacity-blocked (full evidence + owner closure
   decision: Next item 1(b)). First-green data point 2026-12-30: run
   52614307732 completed macos py3.11 SUCCESS (12th attempt).
-- **Mission 11 (2026-12-30, in progress):** `weighthound demo`
+- **Mission 11 (2026-12-30, COMPLETE):** `weighthound demo`
   subcommand + invisible-Unicode steganography check (GGUF-009 /
-  ST-006 / ONNX-006; registry 39 checks). Suite: **153 passed**.
-  `examples/` (committed real reports) pending. See Next item 2 +
+  ST-006 / ONNX-006; registry 39 checks) + `examples/` (committed
+  real + detection reports, byte-for-byte regen-diff test).
+  Suite: **157 passed**. See Next item 2 +
   docs/handoffs/mission-11-demo-examples-stego.md.
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
@@ -338,12 +339,16 @@ this project starts here.
    visible; FP discipline (ZWJ/ZWNJ/BOM/variation selectors not
    flagged, division flags exempt, tokenizer data tables excluded);
    registry 36 → 39. Double-sweep defect caught pre-commit via demo
-   output (see mission file). Suite: **153 passed** (also under
-   `LC_ALL=C PYTHONUTF8=0`). (c) Tier decision recorded in
+   output (see mission file). (c) Tier decision recorded in
    docs/handoffs/mission-11-demo-examples-stego.md: stego implemented
    now; carving/entropy → v0.3.0 first, then Range-lite, then Tier 2;
-   Tier 3 by demand. (d) Phase A (`examples/` with committed real
-   reports + regen-diff test) is the remaining work.
+   Tier 3 by demand. (d) Phase A (`examples/`) DONE 2026-12-30:
+   23 committed files — benign real repo (`sshleifer/tiny-distilbert-…`
+   pinned `33a976c7ab7d`, CLEAN, 7 files) + 10 detection report pairs
+   + MANIFEST (commit shas, LFS sha256s, exit codes, check ids);
+   `tests/test_examples.py` regen-diffs detections byte-for-byte +
+   checks MANIFEST ↔ report consistency. Suite: **157 passed**.
+   Mission 11 complete (mission file: COMPLETE).
 3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 4. Later, by demand: SARIF output / GitHub Action for CI integration;

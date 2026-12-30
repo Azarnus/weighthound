@@ -1,0 +1,97 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/stego_tags.gguf",
+      "identity": {
+        "path": "fixtures/stego_tags.gguf",
+        "size_bytes": 544,
+        "format": "gguf",
+        "detail": "GGUF v3",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "4747554603000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "GGUF-009",
+          "severity": "HIGH",
+          "title": "description: invisible Unicode — tag×10",
+          "detail": "10 invisible character(s) of class 'tag' (U+E0020, U+E0061, U+E0064, U+E0065, U+E0066, U+E0069, U+E006C, U+E0074, U+E0078) in description — positions [11, 12, 13, 14, 15, 16, 17, 18]; decoded tag text: 'exfil data'\nvisible form: Model card.‹U+E0065›‹U+E0078›‹U+E0066›‹U+E0069›‹U+E006C›‹U+E0020›‹U+E0064›‹U+E0061›‹U+E0074›‹U+E0061›",
+          "file": "fixtures/stego_tags.gguf",
+          "evidence": {
+            "where": "description",
+            "class": "tag",
+            "count": 10,
+            "chars": [
+              {
+                "pos": 11,
+                "char": "U+E0065",
+                "name": "U+E0065"
+              },
+              {
+                "pos": 12,
+                "char": "U+E0078",
+                "name": "U+E0078"
+              },
+              {
+                "pos": 13,
+                "char": "U+E0066",
+                "name": "U+E0066"
+              },
+              {
+                "pos": 14,
+                "char": "U+E0069",
+                "name": "U+E0069"
+              },
+              {
+                "pos": 15,
+                "char": "U+E006C",
+                "name": "U+E006C"
+              },
+              {
+                "pos": 16,
+                "char": "U+E0020",
+                "name": "U+E0020"
+              },
+              {
+                "pos": 17,
+                "char": "U+E0064",
+                "name": "U+E0064"
+              },
+              {
+                "pos": 18,
+                "char": "U+E0061",
+                "name": "U+E0061"
+              }
+            ],
+            "decoded": "exfil data"
+          },
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

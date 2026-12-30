@@ -1,0 +1,66 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 1,
+      "MEDIUM": 0,
+      "HIGH": 0,
+      "CRITICAL": 1
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/nested_pickle.bin",
+      "identity": {
+        "path": "fixtures/nested_pickle.bin",
+        "size_bytes": 744,
+        "format": "pytorch-zip",
+        "detail": "zip with pickle entries: weighthound-fixture/data.pkl (4 entries)",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "504b030414000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "PICKLE-002",
+          "severity": "LOW",
+          "title": "nested pickle stream inside bytes operand",
+          "detail": "70 bytes at offset 17 — nested pickles are a known detection-evasion trick; recursing (depth-capped)",
+          "file": "fixtures/nested_pickle.bin::weighthound-fixture/data.pkl",
+          "evidence": {
+            "offset": 17,
+            "size": 70
+          },
+          "severity_value": 1
+        },
+        {
+          "check_id": "PICKLE-001",
+          "severity": "CRITICAL",
+          "title": "dangerous global reference: posix.system",
+          "detail": "GLOBAL/STACK_GLOBAL at offset 28 — loading this file would be able to call posix.system",
+          "file": "fixtures/nested_pickle.bin::weighthound-fixture/data.pkl",
+          "evidence": {
+            "module": "posix",
+            "name": "system",
+            "offset": 28
+          },
+          "severity_value": 4
+        }
+      ]
+    }
+  ]
+}

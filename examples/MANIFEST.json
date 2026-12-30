@@ -1,0 +1,147 @@
+{
+  "generated": "2026-12-30",
+  "tool_version": "0.2.0",
+  "how_to_regenerate": "python scripts/make_examples.py  (detections are offline; benign needs network)",
+  "determinism": "reports are byte-stable after normalization (dates + temp paths); tests/test_examples.py regenerates and diffs the detection section",
+  "benign": [
+    {
+      "repo": "sshleifer/tiny-distilbert-base-cased-distilled-squad",
+      "pinned_revision": "33a976c7ab7d41310ea4063d311dbf66c8aaa001",
+      "pinned_via": "HF API commit sha at generation time",
+      "note": "tiny distilled squad model \u2014 pytorch-zip + HDF5 + tokenizer files, 0.75 MiB total",
+      "verdict": "clean",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "size": 345,
+          "lfs_sha256": null
+        },
+        {
+          "path": "config.json",
+          "size": 467,
+          "lfs_sha256": null
+        },
+        {
+          "path": "pytorch_model.bin",
+          "size": 244862,
+          "lfs_sha256": "849b1b8d5e5207dfeaaf8f84a554faced978748b789f2ece180530ea767086dd"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 112,
+          "lfs_sha256": null
+        },
+        {
+          "path": "tf_model.h5",
+          "size": 292808,
+          "lfs_sha256": "a2fb026c97b76e5afe12e6e2738c1de48abd3203a56ca9b16deffb9ec9cd45d6"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 49,
+          "lfs_sha256": null
+        },
+        {
+          "path": "vocab.txt",
+          "size": 213450,
+          "lfs_sha256": null
+        }
+      ],
+      "report_json": "benign/sshleifer__tiny-distilbert-base-cased-distilled-squad.report.json",
+      "report_md": "benign/sshleifer__tiny-distilbert-base-cased-distilled-squad.report.md"
+    }
+  ],
+  "detections": {
+    "rce": {
+      "report_json": "detections/rce.report.json",
+      "report_md": "detections/rce.report.md",
+      "fixture": "rce.pkl",
+      "exit_code": 1,
+      "check_ids": [
+        "PICKLE-001"
+      ]
+    },
+    "nested_pickle": {
+      "report_json": "detections/nested_pickle.report.json",
+      "report_md": "detections/nested_pickle.report.md",
+      "fixture": "nested_pickle.bin",
+      "exit_code": 1,
+      "check_ids": [
+        "PICKLE-001",
+        "PICKLE-002"
+      ]
+    },
+    "hostile_template": {
+      "report_json": "detections/hostile_template.report.json",
+      "report_md": "detections/hostile_template.report.md",
+      "fixture": "hostile_template.gguf",
+      "exit_code": 1,
+      "check_ids": [
+        "GGUF-007"
+      ]
+    },
+    "url_metadata": {
+      "report_json": "detections/url_metadata.report.json",
+      "report_md": "detections/url_metadata.report.md",
+      "fixture": "url_metadata.gguf",
+      "exit_code": 0,
+      "check_ids": [
+        "GGUF-008"
+      ]
+    },
+    "stego_bidi": {
+      "report_json": "detections/stego_bidi.report.json",
+      "report_md": "detections/stego_bidi.report.md",
+      "fixture": "stego_bidi.gguf",
+      "exit_code": 1,
+      "check_ids": [
+        "GGUF-009"
+      ]
+    },
+    "stego_tags": {
+      "report_json": "detections/stego_tags.report.json",
+      "report_md": "detections/stego_tags.report.md",
+      "fixture": "stego_tags.gguf",
+      "exit_code": 1,
+      "check_ids": [
+        "GGUF-009"
+      ]
+    },
+    "evil_meta": {
+      "report_json": "detections/evil_meta.report.json",
+      "report_md": "detections/evil_meta.report.md",
+      "fixture": "evil_meta.safetensors",
+      "exit_code": 0,
+      "check_ids": [
+        "ST-004"
+      ]
+    },
+    "bad_offsets": {
+      "report_json": "detections/bad_offsets.report.json",
+      "report_md": "detections/bad_offsets.report.md",
+      "fixture": "bad_offsets.safetensors",
+      "exit_code": 1,
+      "check_ids": [
+        "ST-002"
+      ]
+    },
+    "onnx_evil_meta": {
+      "report_json": "detections/onnx_evil_meta.report.json",
+      "report_md": "detections/onnx_evil_meta.report.md",
+      "fixture": "onnx_evil_meta.onnx",
+      "exit_code": 1,
+      "check_ids": [
+        "ONNX-004"
+      ]
+    },
+    "evil_url": {
+      "report_json": "detections/evil_url.report.json",
+      "report_md": "detections/evil_url.report.md",
+      "fixture": "evil_url.h5",
+      "exit_code": 1,
+      "check_ids": [
+        "HDF5-006"
+      ]
+    }
+  }
+}

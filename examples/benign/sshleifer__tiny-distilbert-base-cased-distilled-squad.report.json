@@ -1,0 +1,136 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "command": "scan-repo",
+  "repo_summary": {
+    "repo": "sshleifer/tiny-distilbert-base-cased-distilled-squad",
+    "revision": "33a976c7ab7d41310ea4063d311dbf66c8aaa001",
+    "files_total": 7,
+    "bytes_total": 752093,
+    "files_downloaded": 7,
+    "files_verified": 2,
+    "files_skipped": 0,
+    "files_unverifiable": 5,
+    "errors": []
+  },
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 7,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 0,
+      "CRITICAL": 0
+    },
+    "exit_code": 0
+  },
+  "files": [
+    {
+      "path": ".gitattributes",
+      "identity": {
+        "path": ".gitattributes",
+        "size_bytes": 345,
+        "format": null,
+        "detail": "unrecognized",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "2a2e62696e2e2a20"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "config.json",
+      "identity": {
+        "path": "config.json",
+        "size_bytes": 467,
+        "format": null,
+        "detail": "unrecognized",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "7b0a202022616374"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "pytorch_model.bin",
+      "identity": {
+        "path": "pytorch_model.bin",
+        "size_bytes": 244862,
+        "format": "pickle",
+        "detail": "raw pickle stream, protocol 2",
+        "sha256": "849b1b8d5e5207dfeaaf8f84a554faced978748b789f2ece180530ea767086dd",
+        "split": null,
+        "magic_hex": "80028a0a6cfc9c46"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "special_tokens_map.json",
+      "identity": {
+        "path": "special_tokens_map.json",
+        "size_bytes": 112,
+        "format": null,
+        "detail": "unrecognized",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "7b22756e6b5f746f"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "tf_model.h5",
+      "identity": {
+        "path": "tf_model.h5",
+        "size_bytes": 292808,
+        "format": "hdf5",
+        "detail": "HDF5 signature (Keras .h5 family)",
+        "sha256": "a2fb026c97b76e5afe12e6e2738c1de48abd3203a56ca9b16deffb9ec9cd45d6",
+        "split": null,
+        "magic_hex": "894844460d0a1a0a"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "tokenizer_config.json",
+      "identity": {
+        "path": "tokenizer_config.json",
+        "size_bytes": 49,
+        "format": null,
+        "detail": "unrecognized",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "7b22646f5f6c6f77"
+      },
+      "error": null,
+      "findings": []
+    },
+    {
+      "path": "vocab.txt",
+      "identity": {
+        "path": "vocab.txt",
+        "size_bytes": 213450,
+        "format": null,
+        "detail": "unrecognized",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "5b5041445d0a5b75"
+      },
+      "error": null,
+      "findings": []
+    }
+  ]
+}

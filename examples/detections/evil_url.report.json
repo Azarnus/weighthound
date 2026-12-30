@@ -1,0 +1,72 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 2,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/evil_url.h5",
+      "identity": {
+        "path": "fixtures/evil_url.h5",
+        "size_bytes": 220,
+        "format": "hdf5",
+        "detail": "HDF5 signature (Keras .h5 family)",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "894844460d0a1a0a"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "HDF5-006",
+          "severity": "LOW",
+          "title": "URL string inside HDF5 file",
+          "detail": "b'http://evil.example/p.sh' — attributes and link names are plain text; verify provenance",
+          "file": "fixtures/evil_url.h5",
+          "evidence": {
+            "url": "http://evil.example/p.sh"
+          },
+          "severity_value": 1
+        },
+        {
+          "check_id": "HDF5-006",
+          "severity": "LOW",
+          "title": "URL string inside HDF5 file",
+          "detail": "b'https://evil.example/m' — attributes and link names are plain text; verify provenance",
+          "file": "fixtures/evil_url.h5",
+          "evidence": {
+            "url": "https://evil.example/m"
+          },
+          "severity_value": 1
+        },
+        {
+          "check_id": "HDF5-006",
+          "severity": "HIGH",
+          "title": "download-and-execute string inside HDF5 file",
+          "detail": "curl/wget/powershell or `| sh` pattern in plain text — Keras-model attributes are a known place to hide instructions",
+          "file": "fixtures/evil_url.h5",
+          "evidence": {},
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

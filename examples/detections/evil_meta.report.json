@@ -1,0 +1,52 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 1,
+      "MEDIUM": 0,
+      "HIGH": 0,
+      "CRITICAL": 0
+    },
+    "exit_code": 0
+  },
+  "files": [
+    {
+      "path": "fixtures/evil_meta.safetensors",
+      "identity": {
+        "path": "fixtures/evil_meta.safetensors",
+        "size_bytes": 198,
+        "format": "safetensors",
+        "detail": "1 tensors, header 174 B",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "ae00000000000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "ST-004",
+          "severity": "LOW",
+          "title": "metadata: URL present",
+          "detail": "'http://weighthound.invalid/install.sh' — not malicious by itself; verify provenance",
+          "file": "fixtures/evil_meta.safetensors",
+          "evidence": {
+            "url": "http://weighthound.invalid/install.sh"
+          },
+          "severity_value": 1
+        }
+      ]
+    }
+  ]
+}

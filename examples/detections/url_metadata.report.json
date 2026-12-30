@@ -1,0 +1,53 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 1,
+      "MEDIUM": 0,
+      "HIGH": 0,
+      "CRITICAL": 0
+    },
+    "exit_code": 0
+  },
+  "files": [
+    {
+      "path": "fixtures/url_metadata.gguf",
+      "identity": {
+        "path": "fixtures/url_metadata.gguf",
+        "size_bytes": 544,
+        "format": "gguf",
+        "detail": "GGUF v3",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "4747554603000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "GGUF-008",
+          "severity": "LOW",
+          "title": "metadata 'description': URL present",
+          "detail": "'https://weighthound.invalid/model-card' — not malicious by itself; verify provenance",
+          "file": "fixtures/url_metadata.gguf",
+          "evidence": {
+            "key": "description",
+            "url": "https://weighthound.invalid/model-card"
+          },
+          "severity_value": 1
+        }
+      ]
+    }
+  ]
+}

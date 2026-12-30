@@ -1,0 +1,54 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 0,
+      "CRITICAL": 1
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/rce.pkl",
+      "identity": {
+        "path": "fixtures/rce.pkl",
+        "size_bytes": 83,
+        "format": "pickle",
+        "detail": "raw pickle stream, protocol 4",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "8004954800000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "PICKLE-001",
+          "severity": "CRITICAL",
+          "title": "dangerous global reference: posix.system",
+          "detail": "GLOBAL/STACK_GLOBAL at offset 40 — loading this file would be able to call posix.system",
+          "file": "fixtures/rce.pkl",
+          "evidence": {
+            "module": "posix",
+            "name": "system",
+            "offset": 40
+          },
+          "severity_value": 4
+        }
+      ]
+    }
+  ]
+}

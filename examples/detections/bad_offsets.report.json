@@ -1,0 +1,56 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/bad_offsets.safetensors",
+      "identity": {
+        "path": "fixtures/bad_offsets.safetensors",
+        "size_bytes": 102,
+        "format": "safetensors",
+        "detail": "1 tensors, header 78 B",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "4e00000000000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "ST-002",
+          "severity": "HIGH",
+          "title": "tensor 'weight': data_offsets beyond end of file",
+          "detail": "[0, 1000000000] but data region is only 16 B — loader over-read or hidden trailing payload",
+          "file": "fixtures/bad_offsets.safetensors",
+          "evidence": {
+            "offsets": [
+              0,
+              1000000000
+            ],
+            "data_region": 16
+          },
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

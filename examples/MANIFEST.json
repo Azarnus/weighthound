@@ -107,6 +107,15 @@
         "GGUF-009"
       ]
     },
+    "tail_pe": {
+      "report_json": "detections/tail_pe.report.json",
+      "report_md": "detections/tail_pe.report.md",
+      "fixture": "tail_pe.gguf",
+      "exit_code": 1,
+      "check_ids": [
+        "GGUF-010"
+      ]
+    },
     "evil_meta": {
       "report_json": "detections/evil_meta.report.json",
       "report_md": "detections/evil_meta.report.md",

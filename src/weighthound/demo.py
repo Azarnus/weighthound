@@ -46,6 +46,8 @@ DEMO_PICKS = [
     "url_metadata.gguf",
     "stego_bidi.gguf",
     "stego_tags.gguf",
+    "tail_pe.gguf",
+    "tail_entropy.gguf",
     "rce.pkl",
     "nested_pickle.bin",
     "multi_stream.pkl",
@@ -412,6 +414,45 @@ def build_all(out_dir: str, *, verbose: bool = True) -> list[str]:
         _fvarint(1, 8)
         + _fbytes(6, "normal documentation \u202Ehidden override\u202C".encode())
         + _fbytes(8, _fvarint(2, 17)))
+
+    # --- leftover-bytes carving fixtures (mission 12) ---
+    # Synthetic executable/archive headers — inert bytes, NEVER executed.
+
+    def _fake_pe(size: int = 512) -> bytes:
+        """Minimal PE skeleton: MZ + e_lfanew=0x80 → 'PE\\0\\0' + filler."""
+        out = bytearray(b"\x00" * size)
+        out[0:2] = b"MZ"
+        struct.pack_into("<I", out, 0x3C, 0x80)
+        out[0x80:0x84] = b"PE\x00\x00"
+        return bytes(out)
+
+    def _fake_elf(size: int = 256) -> bytes:
+        out = bytearray(b"\x00" * size)
+        out[0:4] = b"\x7fELF"
+        out[4] = 2   # ELFCLASS64
+        out[5] = 1   # little endian
+        out[6] = 1   # ELF version
+        return bytes(out)
+
+    def _pseudo_random(n: int, seed: bytes = b"weighthound-carving") -> bytes:
+        """Deterministic high-entropy bytes — sha256 counter mode (portable,
+        no PRNG-version dependence; determinism pinned by test_demo)."""
+        import hashlib
+        out = bytearray()
+        ctr = 0
+        while len(out) < n:
+            out += hashlib.sha256(seed + ctr.to_bytes(8, "big")).digest()
+            ctr += 1
+        return bytes(out[:n])
+
+    put("tail_pe.gguf", build_gguf() + _fake_pe())
+    put("tail_elf.gguf", build_gguf() + _fake_elf())
+    put("tail_entropy.gguf", build_gguf() + _pseudo_random(4096))
+    # FP discipline: a zero-filled tail is alignment padding — must stay clean
+    put("tail_zeros.gguf", build_gguf() + b"\x00" * 4096)
+    put("tail_zip.gguf", build_gguf() + b"PK\x03\x04" + b"\x00" * 60)
+    put("tail_pe.safetensors",
+        build_safetensors(metadata={"author": "fixture"}) + _fake_pe())
 
     # --- HDF5 family (handcrafted superblock skeletons; layout pinned to
     # the HDF5 File Format Specification v4.0 + empirical probe files)

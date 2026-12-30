@@ -20,12 +20,12 @@ this project starts here.
   both fixed same day; see register); macos runner capacity remains
   the only open variable (full evidence + owner closure decision:
   Next item 1(b); py3.11 first-green 2026-12-30, run 52614307732).
-- **Mission 11 (2026-12-30, COMPLETE):** `weighthound demo`
+- **Missions 11+12 (2026-12-30, COMPLETE):** `weighthound demo`
   subcommand + invisible-Unicode steganography check (GGUF-009 /
-  ST-006 / ONNX-006; registry 39 checks) + `examples/` (committed
-  real + detection reports, byte-for-byte regen-diff test).
-  Suite: **157 passed**. See Next item 2 +
-  docs/handoffs/mission-11-demo-examples-stego.md.
+  ST-006 / ONNX-006) + `examples/` (byte-for-byte regen-diff test) +
+  leftover-bytes carving + entropy (GGUF-010 / ST-007; real-file
+  validated read-only). Registry: **41 checks**. Suite: **169
+  passed**. See Next items 2+3 + the two mission files.
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -351,9 +351,23 @@ this project starts here.
    `tests/test_examples.py` regen-diffs detections byte-for-byte +
    checks MANIFEST ↔ report consistency. Suite: **158 passed**.
    Mission 11 complete (mission file: COMPLETE).
-3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+3. **Mission 12 record (2026-12-30): leftover-bytes carving +
+   entropy DONE.** GGUF-010 / ST-007 (shared `carving.py`): complement
+   of declared tensor spans (tail + gaps) → verified executable magic
+   (PE w/ e_lfanew chain, ELF, Mach-O — HIGH), archive magic (ZIP/7z —
+   MEDIUM), shebang (LOW), entropy ≥7.0 over ≥1 KiB leftovers (MEDIUM;
+   entropy ONLY on leftovers — weight data is high-entropy everywhere).
+   Streaming w/ per-span carry reset; 32 MiB/8 MiB caps in evidence;
+   unknown-quant files skip entropy. Registry 39 → 41. REAL-FILE
+   VALIDATION (read-only): 3 real shards (0.7–1.7 GiB) + 1 Ollama blob
+   (931 MiB, 334 tensors) — all fully clean AND leftover probed = 0 B
+   (check demonstrably ran; well-formed files have no hiding place).
+   Suite: **169 passed**. Mission file:
+   docs/handoffs/mission-12-carving-entropy.md. Next v0.3.0 items:
+   Range-lite, then Tier 2 (.py audit + Ollama template audit).
+4. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
-4. Later, by demand: SARIF output / GitHub Action for CI integration;
+5. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

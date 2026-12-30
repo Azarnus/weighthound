@@ -133,6 +133,29 @@ CHECKS: dict[str, CheckMeta] = {
         "the signal. Tag runs directly after U+1F3F4 (division-flag "
         "emoji) are exempt.",
     ),
+    "GGUF-010": CheckMeta(
+        "GGUF-010", "GGUF", "Undeclared bytes: carved structure (tail/gaps)",
+        "Bytes inside the data section that fall outside every declared "
+        "tensor range (the tail after the last tensor, gaps between "
+        "tensors) contain: verified executable magic (PE — MZ plus a valid "
+        "e_lfanew pointing at 'PE\\0\\0' — ELF, Mach-O), verified archive "
+        "magic (ZIP local header, 7z), a script shebang at a leftover "
+        "region's start, or ≥1 KiB of high-entropy (≥7.0 bits/byte) "
+        "compressed/encrypted-looking filler.",
+        "Loaders read ONLY declared ranges — anything outside them is "
+        "invisible to every parser, the classic hiding place for a "
+        "smuggled executable that resurfaces when a file is repackaged or "
+        "mis-sliced. HIGH: verified executable structure; MEDIUM: archive "
+        "or high-entropy filler; LOW: shebang. Entropy is measured ONLY on "
+        "leftover bytes — real weight data is high-entropy everywhere, so "
+        "measuring declared data would flag every legitimate model.",
+        "Magic scan capped at 32 MiB of leftover; entropy window 8 MiB "
+        "(caps reported in evidence when hit). Files containing a tensor "
+        "type with no exactly computable size SKIP entropy (their spans "
+        "would be under-declared) — magic still applies. Inter-tensor gaps "
+        "are alignment padding by design and judged by the same rules "
+        "(zeros never fire).",
+    ),
     # --- pickle / PyTorch .bin (pickle_scan.py) -------------------------------
     "PICKLE-001": CheckMeta(
         "PICKLE-001", "pickle", "Dangerous global reference",
@@ -240,6 +263,25 @@ CHECKS: dict[str, CheckMeta] = {
         "names are not swept. Same deliberate exclusions as GGUF-009 "
         "(ZWJ/ZWSP/ZWNJ, BOM, variation selectors) and the same "
         "division-flag-emoji exemption.",
+    ),
+    "ST-007": CheckMeta(
+        "ST-007", "safetensors", "Undeclared bytes: carved structure (tail/gaps)",
+        "Bytes inside the safetensors data region that fall outside every "
+        "tensor's declared data_offsets contain: verified executable magic "
+        "(PE — MZ plus a valid e_lfanew pointing at 'PE\\0\\0' — ELF, "
+        "Mach-O), verified archive magic (ZIP, 7z), a script shebang at a "
+        "leftover region's start, or ≥1 KiB of high-entropy "
+        "(≥7.0 bits/byte) filler.",
+        "Same hiding place, same reasoning as GGUF-010: safetensors "
+        "cannot carry code, so a smuggled executable in undeclared bytes "
+        "is pure intent — no loader reads them, and repackaging revives "
+        "them. HIGH: verified executable; MEDIUM: archive or high-entropy "
+        "filler; LOW: shebang. safetensors sizes are exact (explicit "
+        "data_offsets), so entropy always applies here; shared/overlapping "
+        "storage is handled by the interval union.",
+        "Magic scan capped at 32 MiB of leftover; entropy window 8 MiB "
+        "(caps reported in evidence when hit). Same deliberate exclusions "
+        "as GGUF-010 (verified magic, not 2-byte guesses).",
     ),
     # --- ONNX (onnx_audit.py) --------------------------------------------------
     "ONNX-001": CheckMeta(

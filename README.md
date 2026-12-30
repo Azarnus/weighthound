@@ -85,13 +85,15 @@ representative subset, and prints what it catches:
 
 ```
 weighthound demo — synthetic fixtures: created, NEVER executed.
-generated 36 inert fixtures in a temp dir; scanning 14 representative ones:
+generated 42 inert fixtures in a temp dir; scanning 16 representative ones:
 
   benign.gguf                gguf          clean
   hostile_template.gguf      gguf          HIGH×2
   url_metadata.gguf          gguf          LOW×1
   stego_bidi.gguf            gguf          HIGH×1 LOW×1
   stego_tags.gguf            gguf          HIGH×1
+  tail_pe.gguf               gguf          HIGH×1
+  tail_entropy.gguf          gguf          MEDIUM×1
   rce.pkl                    pickle        CRITICAL×1
   nested_pickle.bin          pytorch-zip   CRITICAL×1 LOW×1
   multi_stream.pkl           pickle        CRITICAL×1
@@ -147,7 +149,7 @@ weighthound scan-repo sshleifer/tiny-distilbert-base-cased-distilled-squad --lis
 weighthound scan-repo some-model --max-download-mb 500 --md report.md
 
 # why is a check flagged, and why that severity?
-weighthound explain                # catalog of all 39 checks
+weighthound explain                # catalog of all 41 checks
 weighthound explain GGUF-008       # full rationale for one check
 ```
 

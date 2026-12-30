@@ -1,0 +1,58 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/tail_pe.gguf",
+      "identity": {
+        "path": "fixtures/tail_pe.gguf",
+        "size_bytes": 960,
+        "format": "gguf",
+        "detail": "GGUF v3",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "4747554603000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "GGUF-010",
+          "severity": "HIGH",
+          "title": "data section: PE executable signature in undeclared bytes",
+          "detail": "verified PE executable structure at file offset(s) [448] — outside every declared tensor range; no loader reads these bytes",
+          "file": "fixtures/tail_pe.gguf",
+          "evidence": {
+            "format": "PE executable",
+            "positions": [
+              448
+            ],
+            "leftover_bytes": 512,
+            "bytes_scanned": 512,
+            "scan_truncated": false
+          },
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

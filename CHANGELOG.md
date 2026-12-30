@@ -8,6 +8,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Leftover-bytes carving + entropy** (GGUF-010 / ST-007, shared
+  module `carving.py`) — inspects the bytes *no parser claims*: the
+  complement of declared tensor ranges within the data region (tail
+  after the last tensor + inter-tensor gaps). Finds verified
+  executable magic (PE with a validated `e_lfanew → PE\0\0` chain, ELF,
+  Mach-O — HIGH), archive magic (ZIP, 7z — MEDIUM), script shebangs at
+  leftover starts (LOW), and ≥1 KiB of high-entropy (≥7.0 bits/byte)
+  filler (MEDIUM). Entropy is measured ONLY on leftovers — real weight
+  data is high-entropy everywhere, so measuring declared data would
+  flag every legitimate model. Verified-magic (not 2-byte guesses),
+  32 MiB magic-scan cap + 8 MiB entropy window (reported in evidence),
+  unknown-quantization files skip entropy (under-declared spans).
+  Chunked streaming with per-span carry reset (no fake matches over
+  span gaps). Real-file validation: 3 real GGUF shards (0.7–1.7 GiB)
+  + 1 Ollama blob (931 MiB, 334 tensors) — all fully clean,
+  leftover = 0 B (well-formed files have no hiding place). Registry
+  now 41 checks; 11 new tests.
 - `examples/` — committed, physically generated reports: a real tiny HF
   repo (`sshleifer/tiny-distilbert-base-cased-distilled-squad`, pinned
   commit sha, per-file LFS sha256s in `MANIFEST.json`) scanned CLEAN

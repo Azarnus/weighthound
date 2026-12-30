@@ -16,6 +16,7 @@ import re
 import struct
 
 from .findings import Finding, Severity
+from .carving import audit_carving
 from .unicode_stego import scan_stego
 
 MAX_HEADER = 64 * 1024 * 1024  # 64 MiB header cap (identify uses the same)
@@ -283,5 +284,22 @@ def audit_safetensors(path: str, identity=None) -> list[Finding]:
             )
         if e > run_end:
             run_end, run_key = e, k
+
+    # --- leftover-bytes carving (ST-007) ---
+    # `intervals` holds the valid (start, end) ranges relative to the data
+    # region (sorted above); shared/overlapping storage merges naturally in
+    # the union. safetensors sizes are exact (data_offsets are explicit),
+    # so the entropy measurement always applies here.
+    carving_spans = [
+        (data_region_start + s, data_region_start + e) for s, e, _k in intervals
+    ]
+    try:
+        with open(path, "rb") as fh:
+            findings.extend(audit_carving(
+                fh, carving_spans, size, data_region_start, path, "ST-007",
+                label="data region",
+            ))
+    except OSError:
+        pass  # unreadable → identify/scan already reported the error
 
     return findings

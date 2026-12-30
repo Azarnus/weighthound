@@ -18,6 +18,7 @@ from typing import Any
 
 from .findings import Finding, Severity
 from .gguf_parser import GgufFile, GgufParseError, parse_gguf
+from .carving import audit_carving
 from .unicode_stego import scan_stego
 
 # --- Jinja2 SSTI / template-as-code patterns (static string scan only;
@@ -279,6 +280,31 @@ def audit_gguf(path: str, identity=None) -> list[Finding]:
             continue  # chat_template swept above; other tokenizer.* = data tables
         _collect(value, key)
     findings.extend(scan_stego(stego_texts, path, "GGUF-009"))
+
+    # --- leftover-bytes carving (GGUF-010) ---
+    # Declared tensor spans are absolute: data_offset + relative offset.
+    # Unknown quantization types (exact_size None) mean the span would be
+    # under-declared → entropy measurement off for the whole file (magic
+    # still runs); see carving.py docstring.
+    carving_spans: list[tuple[int, int]] = []
+    skip_entropy = False
+    for t in g.tensors:
+        exact = t.exact_size()
+        if exact is None:
+            skip_entropy = True
+            continue
+        if exact > 0:
+            carving_spans.append(
+                (g.data_offset + t.offset, g.data_offset + t.offset + exact)
+            )
+    try:
+        with open(path, "rb") as fh:
+            findings.extend(audit_carving(
+                fh, carving_spans, g.file_size, g.data_offset, path, "GGUF-010",
+                label="data section", skip_entropy=skip_entropy,
+            ))
+    except OSError:
+        pass  # unreadable → identify/scan already reported the error
 
     # --- provenance observations (INFO, never findings-by-themselves) ---
     # Split-shard awareness: llama.cpp-style splits mark every shard with

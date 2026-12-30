@@ -71,6 +71,40 @@ python3 -m venv .venv            # Windows: py -m venv .venv
 .venv/bin/weighthound --version  # Windows: .venv\Scripts\weighthound --version
 ```
 
+## Try it in 60 seconds
+
+Not sure what you're getting? Run the self-demo:
+
+```sh
+weighthound demo
+```
+
+It generates the full set of **synthetic** fixtures — inert bytes that are
+*created, never executed* (the core law applies to the demo too) — scans a
+representative subset, and prints what it catches:
+
+```
+weighthound demo — synthetic fixtures: created, NEVER executed.
+generated 32 inert fixtures in a temp dir; scanning 10 representative ones:
+
+  benign.gguf                gguf          clean
+  hostile_template.gguf      gguf          HIGH×2
+  url_metadata.gguf          gguf          LOW×1
+  rce.pkl                    pickle        CRITICAL×1
+  nested_pickle.bin          pytorch-zip   CRITICAL×1 LOW×1
+  multi_stream.pkl           pickle        CRITICAL×1
+  evil_meta.safetensors      safetensors   LOW×1
+  bad_offsets.safetensors    safetensors   HIGH×1
+  onnx_evil_meta.onnx        onnx          HIGH×1 LOW×2
+  evil_url.h5                hdf5          HIGH×1 LOW×2
+
+nothing was loaded or executed — the payloads above are inert bytes.
+every check explained: weighthound explain   |   full audit: weighthound scan <file>
+```
+
+(Actual output, 2026-12-30. The demo always exits 0 — the detections are
+the demonstration. Fixtures rebuild byte-identically on every run.)
+
 ## Usage
 
 ```sh

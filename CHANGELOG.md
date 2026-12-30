@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `weighthound demo` — the 60-second self-demo: generates the full
+  synthetic fixture set (inert bytes, never executed) in a temp dir,
+  scans a representative subset, prints per-file verdicts spanning
+  clean → CRITICAL across every format family. Exits 0 whenever the
+  demo ran — the detections ARE the demonstration. The fixture builders
+  moved into the package (`weighthound.demo`): one source of truth
+  shared by the demo subcommand, `scripts/make_fixtures.py`, and the
+  test suite; every fixture byte-identical to the pre-refactor script
+  (verified: `diff -r` → 0 differing files).
+
 ### Fixed
 
 - Pickle audit: Windows `nt.*` execution aliases (`nt.system`,

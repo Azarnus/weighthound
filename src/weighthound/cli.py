@@ -3,6 +3,7 @@
 Subcommands:
   identify      — format/size/SHA-256 of model files
   scan          — full static audit through the registered audit modules
+  demo          — 60-second self-demo on synthetic fixtures (never executed)
   ollama-verify — re-hash Ollama store blobs against manifest digests
   scan-repo     — fetch a Hugging Face repo, verify declared LFS hashes, audit
   explain       — why a check exists and why its severity (catalog on demand)
@@ -156,6 +157,51 @@ def cmd_scan(args: argparse.Namespace) -> int:
         print(render_console(results, quiet=args.quiet))
     _write_outputs(args, results)
     return exit_code_for(results)
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    """60-second self-demo: generate the synthetic fixture set in a temp
+    dir, scan a representative subset, print verdicts.
+
+    The fixtures are inert bytes — created, never executed (core law).
+    Exit code 0 means the demo ran; the detections ARE the demonstration,
+    so malicious-fixture findings never make this exit 1.
+    """
+    import os
+    import shutil
+    import tempfile
+
+    from . import demo as demo_mod
+
+    tmp = tempfile.mkdtemp(prefix="weighthound-demo-")
+    try:
+        written = demo_mod.build_all(tmp, verbose=False)
+        print("weighthound demo — synthetic fixtures: created, NEVER executed.")
+        print(f"generated {len(written)} inert fixtures in a temp dir; "
+              f"scanning {len(demo_mod.DEMO_PICKS)} representative ones:\n")
+        sev_names = {4: "CRITICAL", 3: "HIGH", 2: "MEDIUM", 1: "LOW", 0: "INFO"}
+        for name in demo_mod.DEMO_PICKS:
+            path = os.path.join(tmp, name)
+            if not os.path.exists(path):
+                continue  # drift guard; test_demo pins DEMO_PICKS ⊆ build_all
+            result = _scan_file(path, "off")
+            fmt = (result.identity or {}).get("format") or "?"
+            if result.error:
+                verdict = f"ERROR ({result.error})"
+            else:
+                counts: dict[int, int] = {}
+                for f in result.findings:
+                    counts[int(f.severity)] = counts.get(int(f.severity), 0) + 1
+                verdict = " ".join(
+                    f"{sev_names[s]}×{counts[s]}" for s in sorted(counts, reverse=True)
+                ) if counts else "clean"
+            print(f"  {name:<26} {fmt:<13} {verdict}")
+        print("\nnothing was loaded or executed — the payloads above are inert bytes.")
+        print("every check explained: weighthound explain   |   "
+              "full audit: weighthound scan <file>")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def cmd_ollama_verify(args: argparse.Namespace) -> int:
@@ -383,6 +429,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true", help="print JSON report to stdout")
     sp.add_argument("-q", "--quiet", action="store_true", help="one line per finding")
     sp.set_defaults(func=cmd_scan)
+
+    dm = sub.add_parser(
+        "demo",
+        help="60-second self-demo: synthetic fixtures generated + scanned (never executed)",
+    )
+    dm.set_defaults(func=cmd_demo)
 
     ov = sub.add_parser(
         "ollama-verify",

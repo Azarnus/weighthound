@@ -8,6 +8,24 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Range-lite scan-repo** (`REPO-005`, module `range_scan.py`) —
+  over-cap GGUF/safetensors files are no longer a blind spot: their
+  first and last 4 MiB are fetched via HTTP Range requests and
+  assembled into a **sparse declared-size proxy** (the zero-filled
+  middle is a file hole — ~8 MiB of bandwidth and disk for a file of
+  any declared size) that goes through the same audits unchanged.
+  Proxied files are never hash-verified (impossible from partial
+  bytes) — every one is annotated with an INFO finding and a
+  `range_scan` identity meta block, counted separately
+  (`files_range_proxied`), and listed in the report limits. If the
+  server ignores Range requests the proxy is head-only (tail carving
+  skipped, meta says so); window-fetch failures degrade to the plain
+  skip. Pickle/PyTorch (stream formats) and ONNX/HDF5 (whole-structure
+  audits) are not range-applicable and keep the skip, with the reason
+  reported. `--no-range-scan` restores the old behavior. Live-verified
+  against `microsoft/Phi-3-mini-4k-instruct-gguf` (2.2 GiB GGUF, real
+  HTTP 206s, 8 MiB fetched, CLEAN, leftover probe = 0 B). Registry now
+  42 checks; 16 new tests.
 - **Leftover-bytes carving + entropy** (GGUF-010 / ST-007, shared
   module `carving.py`) — inspects the bytes *no parser claims*: the
   complement of declared tensor ranges within the data region (tail

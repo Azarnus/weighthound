@@ -11,6 +11,7 @@
     "files_verified": 2,
     "files_skipped": 0,
     "files_unverifiable": 5,
+    "files_range_proxied": 0,
     "errors": []
   },
   "generated_at": "<normalized>",

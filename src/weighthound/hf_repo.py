@@ -32,6 +32,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
+from . import range_scan
 from .findings import Finding, ScanResult, Severity
 
 API_URL = "https://huggingface.co/api/models/{repo}"
@@ -71,6 +72,7 @@ class RepoSummary:
     files_verified: int = 0      # LFS files whose sha256 matched the declared one
     files_skipped: int = 0       # over the size cap or filtered out
     files_unverifiable: int = 0  # downloaded, but no declared sha256 to check
+    files_range_proxied: int = 0  # over-cap files inspected via head+tail windows
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -83,6 +85,7 @@ class RepoSummary:
             "files_verified": self.files_verified,
             "files_skipped": self.files_skipped,
             "files_unverifiable": self.files_unverifiable,
+            "files_range_proxied": self.files_range_proxied,
             "errors": self.errors,
         }
 
@@ -229,6 +232,7 @@ def scan_repo(
     max_download_mb: int = 64,
     include: list[str] | None = None,
     exclude: list[str] | None = None,
+    range_scan_enabled: bool = True,
     progress: bool = False,
     scan_one,
 ) -> tuple[list[ScanResult], RepoSummary]:
@@ -237,6 +241,14 @@ def scan_repo(
     ``scan_one(path) -> ScanResult`` is the injected per-file scanner (the CLI
     passes its ``_scan_file``), which keeps this module free of any import of
     the audit registry and of ``cli``. Returns (results, summary).
+
+    Over-cap GGUF/safetensors files get a **range-lite** second chance
+    (mission 13): head+tail windows are fetched via HTTP Range and
+    assembled into a declared-size proxy that goes through the same
+    audits — partial inspection instead of a blind-spot skip, with the
+    limits reported (REPO-005 INFO, ``range_scan`` identity meta,
+    ``files_range_proxied`` counter). Pass ``range_scan_enabled=False``
+    for the old skip-everything behavior.
     """
     files = fetch_listing(repo, revision, token)
     summary = RepoSummary(repo=repo, revision=revision)
@@ -247,28 +259,37 @@ def scan_repo(
     selected, skipped = select_files(files, include, exclude, max_bytes)
 
     results: list[ScanResult] = []
-
-    # Skipped files: one INFO finding each, so the report shows exactly what
-    # was NOT inspected. INFO never affects the exit code.
-    for f, reason in skipped:
-        r = ScanResult(path=f.path)
-        r.findings.append(
-            Finding(
-                check_id="REPO-004",
-                severity=Severity.INFO,
-                title=f"not downloaded — {reason}",
-                detail=(f"{f.size} B" if f.size is not None else "size unknown")
-                + ("; rerun with a larger --max-download-mb to inspect it"
-                   if "cap" in reason else ""),
-                file=f.path,
-                evidence={"declared_size": f.size, "declared_sha256": f.sha256},
-            )
-        )
-        results.append(r)
-        summary.files_skipped += 1
-
     tmp = tempfile.mkdtemp(prefix="weighthound-repo-")
     try:
+        # Skipped files: one INFO finding each, so the report shows exactly what
+        # was NOT inspected. INFO never affects the exit code. Over-cap
+        # GGUF/safetensors files get a range-lite second chance first (mission
+        # 13): head+tail windows instead of a blind-spot skip.
+        for f, reason in skipped:
+            if (range_scan_enabled and f.size and "cap" in reason
+                    and range_scan.range_applicable(f.path)):
+                if _try_range_proxy(f, repo, revision, token, tmp,
+                                    scan_one, summary, results):
+                    continue
+            r = ScanResult(path=f.path)
+            detail = f"{f.size} B" if f.size is not None else "size unknown"
+            if "cap" in reason:
+                detail += "; rerun with a larger --max-download-mb to inspect it"
+                if not range_scan.range_applicable(f.path):
+                    detail += (" — range inspection does not apply to this format "
+                               "(full-file audit required)")
+            r.findings.append(
+                Finding(
+                    check_id="REPO-004",
+                    severity=Severity.INFO,
+                    title=f"not downloaded — {reason}",
+                    detail=detail,
+                    file=f.path,
+                    evidence={"declared_size": f.size, "declared_sha256": f.sha256},
+                )
+            )
+            results.append(r)
+            summary.files_skipped += 1
         for f in selected:
             try:
                 dest = _safe_dest(tmp, f.path)
@@ -340,3 +361,85 @@ def scan_repo(
         shutil.rmtree(tmp, ignore_errors=True)
 
     return results, summary
+
+
+def _try_range_proxy(
+    f: RepoFile,
+    repo: str,
+    revision: str,
+    token: str | None,
+    tmp: str,
+    scan_one,
+    summary: RepoSummary,
+    results: list,
+) -> bool:
+    """Range-lite (mission 13): head+tail windows → declared-size proxy → audit.
+
+    Returns True when the file was proxied and scanned (the caller ``continue``s);
+    False when a window could not be fetched (the caller falls back to the plain
+    skip). Never raises: a range failure degrades to a skip, it does not abort
+    the repo scan — one bad file must not kill the run (same discipline as the
+    download path).
+    """
+    try:
+        url = _resolve_url(repo, revision, f.path)
+        size = f.size or 0
+        head = range_scan.fetch_window(
+            url, 0, min(range_scan.HEAD_WINDOW, size) - 1, token)
+        if head is None:
+            return False
+        tail = b""
+        ranged = True
+        if size > len(head):
+            tail = range_scan.fetch_window(
+                url, max(0, size - range_scan.TAIL_WINDOW), size - 1, token)
+            if tail is None:
+                tail = b""       # server ignored Range: head-only proxy
+                ranged = False
+        dest = _safe_dest(tmp, f.path)  # same traversal protection as downloads
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        # sparse on-disk proxy: the zero-filled middle is a file hole —
+        # ~8 MiB of real bytes for a file of any declared size (mission 13)
+        range_scan.write_proxy(dest, size, head, tail)
+    except (RepoError, OSError):
+        return False
+
+    try:
+        r = scan_one(dest)
+    except Exception as exc:  # injected scanner misbehaving: record, don't abort
+        r = ScanResult(path=f.path)
+        r.error = f"scan failed: {exc.__class__.__name__}: {exc}"
+    r.path = f.path
+    meta = {
+        "declared_size": size,
+        "head_bytes": len(head),
+        "tail_bytes": len(tail),
+        "server_supported_range": ranged,
+        "lfs_verified": False,  # partial bytes can never verify an LFS hash
+    }
+    if r.identity is not None:
+        r.identity["path"] = f.path
+        r.identity["range_scan"] = meta
+    detail = (
+        f"fetched head {len(head)} B + tail {len(tail)} B of the declared "
+        f"{size} B via HTTP Range and audited the reconstruction; the middle "
+        "was not fetched (it sits inside declared tensor spans). LFS sha256 "
+        "cannot be verified from partial bytes — this file was NOT "
+        "hash-verified."
+    )
+    if not ranged:
+        detail += (" The server did not honour Range requests: the tail window "
+                   "is unavailable, so only header structures were inspected.")
+    r.findings.append(
+        Finding(
+            check_id="REPO-005",
+            severity=Severity.INFO,
+            title="range-proxied inspection — partial bytes, hash NOT verifiable",
+            detail=detail,
+            file=f.path,
+            evidence=meta,
+        )
+    )
+    results.append(r)
+    summary.files_range_proxied += 1
+    return True

@@ -20,12 +20,14 @@ this project starts here.
   both fixed same day; see register); macos runner capacity remains
   the only open variable (full evidence + owner closure decision:
   Next item 1(b); py3.11 first-green 2026-12-30, run 52614307732).
-- **Missions 11+12 (2026-12-30, COMPLETE):** `weighthound demo`
+- **Missions 11+12+13 (2026-12-30, COMPLETE):** `weighthound demo`
   subcommand + invisible-Unicode steganography check (GGUF-009 /
   ST-006 / ONNX-006) + `examples/` (byte-for-byte regen-diff test) +
   leftover-bytes carving + entropy (GGUF-010 / ST-007; real-file
-  validated read-only). Registry: **41 checks**. Suite: **169
-  passed**. See Next items 2+3 + the two mission files.
+  validated read-only) + Range-lite scan-repo (REPO-005; sparse
+  head+tail proxy, live-verified against a real 2.2 GiB HF GGUF).
+  Registry: **42 checks**. Suite: **185 passed**. See Next items
+  2+3+4 + the three mission files.
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -365,9 +367,26 @@ this project starts here.
    Suite: **169 passed**. Mission file:
    docs/handoffs/mission-12-carving-entropy.md. Next v0.3.0 items:
    Range-lite, then Tier 2 (.py audit + Ollama template audit).
-4. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+4. **Mission 13 record (2026-12-30): Range-lite scan-repo DONE.**
+   REPO-005 + module `range_scan.py`: over-cap GGUF/safetensors files
+   are inspected via HTTP Range (head 4 MiB + tail 4 MiB) assembled into
+   a SPARSE declared-size proxy (middle = file hole; ~8 MiB of real
+   bytes for any file size) that runs through the SAME audits — no
+   blind-spot skip. Honesty: proxied files never hash-verified (impossible
+   from partial bytes) — INFO annotation + identity meta + separate
+   counter; server ignoring Range → head-only proxy (meta says so);
+   window failure → plain skip. Pickle/ONNX/HDF5 not range-applicable
+   (stream / whole-structure audits) — skip detail says why.
+   `--no-range-scan` escape hatch. Registry 41 → 42. Suite: **185
+   passed** (16 new). LIVE-verified: microsoft/Phi-3-mini-4k-instruct-gguf
+   q4 (2.2 GiB, real HTTP 206s, 8 MiB fetched, CLEAN exit 0; leftover
+   probe: 195 tensors from head window alone, leftover = 0 B). Examples
+   regenerated for the new REPORT_LIMITS bullet. Mission file:
+   docs/handoffs/mission-13-range-lite.md. Next v0.3.0 item: Tier 2
+   (.py lexical audit + Ollama template audit).
+5. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
-5. Later, by demand: SARIF output / GitHub Action for CI integration;
+6. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

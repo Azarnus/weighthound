@@ -451,6 +451,31 @@ CHECKS: dict[str, CheckMeta] = {
         "'nothing was scanned', so skips are always reported. INFO: raise "
         "the cap or use --include to cover them.",
     ),
+    "REPO-005": CheckMeta(
+        "REPO-005", "hf-repo", "Range-proxied inspection (partial bytes)",
+        "An over-cap GGUF/safetensors file was inspected WITHOUT a full "
+        "download: its first 4 MiB (magic + header + declared tensor "
+        "offsets) and last 4 MiB (the post-last-tensor region where "
+        "carving leftovers live) were fetched via HTTP Range, and the "
+        "gap between them was zero-filled to the declared size. The "
+        "reconstruction goes through the same static audits.",
+        "Range-lite closes the over-cap blind spot: a 40 GB safetensors "
+        "file used to be skipped entirely. The proxy keeps every "
+        "header-level and leftover-bytes check meaningful while "
+        "fetching ~8 MiB instead of the whole file. INFO: this is a "
+        "coverage note, not a threat — but read the limits before "
+        "trusting a CLEAN verdict on a proxied file.",
+        "LFS sha256 CANNOT be verified from partial bytes — proxied "
+        "files are never hash-verified (counter: files_range_proxied). "
+        "The middle of the file is not fetched: a payload hiding "
+        "inside an UNDECLARED region in the middle is out of scope "
+        "(declared tensor spans are never inspected byte-by-byte). If "
+        "the server ignores Range requests, the proxy is head-only "
+        "(identity meta: server_supported_range=false) and tail carving "
+        "does not run. Pickle/PyTorch (stream formats) and ONNX/HDF5 "
+        "(whole-structure audits) are not range-applicable and keep the "
+        "plain skip.",
+    ),
 }
 
 #: Generic severity legend, printed in reports and by `weighthound explain`.
@@ -485,6 +510,9 @@ REPORT_LIMITS: tuple[str, ...] = (
     "fall back to a 1-bit-per-element lower bound.",
     "scan-repo: files without a published LFS sha256 are content-audited but "
     "their integrity cannot be verified (REPO-004 counts them).",
+    "scan-repo range-lite: over-cap GGUF/safetensors files are inspected from "
+    "head+tail windows only — never hash-verified, middle not fetched (REPO-005 "
+    "marks every proxied file).",
     "zip containers — including MLX (Apple Silicon) .npz weight files — are "
     "identified but have no deep audit module yet: 'no findings' on a zip "
     "means identification-only, not contents-verified.",

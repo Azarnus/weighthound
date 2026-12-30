@@ -41,8 +41,8 @@ def test_registry_covers_all_seven_families():
 
 
 def test_expected_check_count():
-    # 10 GGUF + 4 pickle + 7 safetensors + 6 ONNX + 6 HDF5 + 4 OV + 4 REPO
-    assert len(CHECKS) == 41
+    # 10 GGUF + 4 pickle + 7 safetensors + 6 ONNX + 6 HDF5 + 4 OV + 5 REPO
+    assert len(CHECKS) == 42
 
 
 def test_meta_fields_complete_and_consistent():

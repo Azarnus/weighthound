@@ -32,6 +32,7 @@
 - **revision:** 33a976c7ab7d41310ea4063d311dbf66c8aaa001
 - **files_total:** 7
 - **files_downloaded:** 7
+- **files_range_proxied:** 0
 - **hashes_verified:** 2
 - **files_skipped:** 0
 - **unverifiable (no published LFS sha256):** 5
@@ -92,6 +93,7 @@ None — nothing was flagged.
 - HDF5 superblock v1 gets no address checks (no empirical anchor obtainable; documented by design).
 - GGUF exact-size checks cover known ggml types; unknown/IQ-block types fall back to a 1-bit-per-element lower bound.
 - scan-repo: files without a published LFS sha256 are content-audited but their integrity cannot be verified (REPO-004 counts them).
+- scan-repo range-lite: over-cap GGUF/safetensors files are inspected from head+tail windows only — never hash-verified, middle not fetched (REPO-005 marks every proxied file).
 - zip containers — including MLX (Apple Silicon) .npz weight files — are identified but have no deep audit module yet: 'no findings' on a zip means identification-only, not contents-verified.
 - Every finding is deterministic — same file, same findings, every run; no machine learning, no randomness. Severities are documented expert judgments about exploitability, not probabilities. `weighthound explain <CHECK-ID>` gives the full rationale for any check.
 - weighthound complements, not replaces, dedicated tooling (e.g. protectai/pickle-scanner); it is a fast, zero-dependency first pass.

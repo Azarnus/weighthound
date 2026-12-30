@@ -291,6 +291,7 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
             max_download_mb=args.max_download_mb,
             include=args.include,
             exclude=args.exclude,
+            range_scan_enabled=not args.no_range_scan,
             progress=not args.quiet,
             scan_one=lambda p: _scan_file(p, "off"),
         )
@@ -302,14 +303,23 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
         print(render_console(results, quiet=args.quiet))
         print(
             f"repo: {summary.repo}@{summary.revision} — files: {summary.files_total}, "
-            f"downloaded: {summary.files_downloaded}, hashes verified: {summary.files_verified}, "
+            f"downloaded: {summary.files_downloaded}, "
+            f"range-proxied: {summary.files_range_proxied}, "
+            f"hashes verified: {summary.files_verified}, "
             f"skipped: {summary.files_skipped}, unverifiable: {summary.files_unverifiable}"
         )
         if summary.files_total and not summary.files_downloaded:
-            print(
-                f"WARNING: nothing was downloaded or scanned (all files over the "
-                f"{args.max_download_mb} MB cap or filtered). Raise --max-download-mb to inspect them."
-            )
+            if summary.files_range_proxied:
+                print(
+                    f"NOTE: nothing was fully downloaded, but {summary.files_range_proxied} "
+                    f"file(s) were range-proxied (head+tail windows inspected, middle not "
+                    f"fetched, hash not verifiable — see REPO-005)."
+                )
+            else:
+                print(
+                    f"WARNING: nothing was downloaded or scanned (all files over the "
+                    f"{args.max_download_mb} MB cap or filtered). Raise --max-download-mb to inspect them."
+                )
     if args.out:
         dump_json(
             {
@@ -335,6 +345,7 @@ def cmd_scan_repo(args: argparse.Namespace) -> int:
                     extra={"repo": summary.repo, "revision": summary.revision,
                            "files_total": summary.files_total,
                            "files_downloaded": summary.files_downloaded,
+                           "files_range_proxied": summary.files_range_proxied,
                            "hashes_verified": summary.files_verified,
                            "files_skipped": summary.files_skipped,
                            "unverifiable (no published LFS sha256)": summary.files_unverifiable},
@@ -461,6 +472,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sr.add_argument("--include", action="append", metavar="GLOB", help="only these files (fnmatch; repeatable)")
     sr.add_argument("--exclude", action="append", metavar="GLOB", help="skip these files (fnmatch; repeatable)")
+    sr.add_argument(
+        "--no-range-scan", action="store_true",
+        help="disable range-lite: over-cap GGUF/safetensors files are skipped "
+             "instead of inspected via head+tail windows (default: range-lite ON)",
+    )
     sr.add_argument("--out", help="write JSON report to this path")
     sr.add_argument("--md", help="write Markdown report to this path")
     sr.add_argument("--html", help="write self-contained HTML report to this path")

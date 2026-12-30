@@ -163,3 +163,16 @@ benign: sshleifer/tiny-distilbert-base-cased-distilled-squad
 grep -rl "repo/repo/" examples/   → (empty — corruption fixed)
 stego_tags.report.json: "decoded": "exfil data"   # stego evidence present
 ```
+
+## Postscript — defect C4 (2026-12-30, CI-found, fixed)
+
+The `eeafd0b` push turned CI red: ubuntu 4/4 + windows 4/4 + macos
+py3.11 failed `test_scan_over_fixture_dir` (`assert 35 == 31`) —
+this mission's 4 new stego fixtures changed the model-like fixture
+count, and the assertion hardcodes it. Local runs said 157 passed
+because conftest cached `tests/fixtures/generated/` (regenerated
+only when missing) and my cache predated the stego fixtures. Fixed:
+assertion → 35 (provenance comment), conftest regenerates
+unconditionally via `weighthound.demo.build_all` every session.
+Verified: `rm -rf tests/fixtures/generated` → 157 passed (also
+`LC_ALL=C PYTHONUTF8=0`). Register entry: STATE.md C4.

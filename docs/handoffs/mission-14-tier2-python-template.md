@@ -158,3 +158,18 @@ Owner decision 2026-12-30 ("Attack Tier 2 then release!"): bump
 version, finalize CHANGELOG date, tag `v0.3.0` → trusted publishing.
 Remaining roadmap (post-release, by demand): scan-repo datasets,
 SARIF/GitHub Action, verdict layer, README injection scan.
+
+### Release prep (2026-12-30, commit `119d1c7`)
+
+- `pyproject.toml` + `__init__.py`: 0.2.0 → **0.3.0**.
+- CHANGELOG `[Unreleased]` → `[0.3.0] — 2026-12-30` (em-dash style
+  matched to prior entries).
+- Examples regenerated: reports carry `tool_version`, so the version
+  bump alone would have broken the regen-diff test — regenerated with
+  0.3.0 (content otherwise identical; MANIFEST + 14 detection reports
+  updated).
+- VERIFIED: `221 passed` in 2.65s, and `221 passed` in 2.60s under
+  `LC_ALL=C PYTHONUTF8=0`, on the release commit.
+- **Tag gating:** `v0.3.0` tags `119d1c7` ONLY after its CI matrix is
+  green (a tag on a failing commit would publish a broken release).
+  Both `4dcb3e3` and `119d1c7` check-runs were queued at prep time.

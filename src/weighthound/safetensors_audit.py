@@ -16,6 +16,7 @@ import re
 import struct
 
 from .findings import Finding, Severity
+from .unicode_stego import scan_stego
 
 MAX_HEADER = 64 * 1024 * 1024  # 64 MiB header cap (identify uses the same)
 MAX_METADATA_BYTES = 64 * 1024  # >64 KiB of metadata = bloat / hidden payload
@@ -34,6 +35,7 @@ SHELL_PIPE_RE = re.compile(r"curl\s|wget\s|\|\s*sh\b|\|\s*bash\b|powershell")
 
 def _sweep_strings(obj, file: str, findings: list[Finding]) -> None:
     if isinstance(obj, str):
+        findings.extend(scan_stego([("metadata", obj)], file, "ST-006"))
         for m in URL_RE.finditer(obj):
             findings.append(
                 Finding(

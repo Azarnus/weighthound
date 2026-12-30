@@ -31,6 +31,7 @@ from __future__ import annotations
 import re
 
 from .findings import Finding, Severity
+from .unicode_stego import scan_stego
 
 # Sanity headroom over the pinned maxima (IR_VERSION 14, opset ~22).
 IR_VERSION_MAX = 50
@@ -125,6 +126,7 @@ def walk(buf: bytes, start: int, end: int, depth: int = 0):
 
 
 def _sweep(text: str, file: str, where: str, findings: list[Finding]) -> None:
+    findings.extend(scan_stego([(where, text)], file, "ONNX-006"))
     for m in URL_RE.finditer(text):
         findings.append(
             Finding(

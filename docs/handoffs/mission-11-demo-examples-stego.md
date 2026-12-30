@@ -1,0 +1,138 @@
+# Mission 11 — user-facing evidence: demo, examples, stego check
+
+Status: **IN PROGRESS** — phase C done, phase D (stego) done, phase A
+(examples/) pending. This file is appended to as phases land; finished
+sections are never rewritten.
+
+## Scope
+
+Three owner-approved workstreams (A+C confirmed 2026-12-30; Tier-1 check
+chosen by the agent under the owner's delegation "I will let you choose.
+But explain your choice(s) so I can understand"):
+
+- **C — `weighthound demo`** — 60-second self-demo subcommand. DONE.
+- **D — invisible-Unicode steganography check** (Tier-1 selection). DONE.
+- **A — `examples/`** — committed, physically generated reports
+  (benign real repos + one report per detection class) + regen-diff
+  test. PENDING.
+
+## Tier decision (agent chose, owner asked for plain-language rationale)
+
+WeightScan-inspired capabilities were surveyed (see STATE.md Next
+item 2). The agent's ranking and decision:
+
+1. **Unicode steganography — IMPLEMENTED NOW (this mission).** Only
+   Tier-1 item deliverable at full verification quality in one session:
+   own fixtures, false-positive discipline, rationale registry entries,
+   tests. Published attack class (BiDi-override "Trojan-Source", Unicode
+   tag squattering): text invisible to a human reviewer but fully
+   visible to the AI consuming the file — directly relevant now that
+   models are wired into agents.
+2. **EOF-tail / inter-tensor-gap carving + entropy — v0.3.0, first.**
+   Closes the most severe blind spot (smuggled executables in leftover
+   bytes) but needs its own mission: new parsers (PE/ELF/Mach-O/ZIP
+   magic sniffing), entropy calibration, false-positive analysis on
+   padded/quantized data.
+3. **Range-lite inspection of over-cap scan-repo files — v0.3.0.**
+   Bandwidth/speed value (audit a 40 GB model without downloading it);
+   HTTP Range header work + HF API quirks; less new detection.
+4. **Tier 2 (`trust_remote_code` .py lexical audit via stdlib
+   `tokenize`; Ollama `.template`/`.system` layer audit) — v0.3.0
+   after 2+3.**
+5. **Tier 3 (README injection scan, commit-history drift, SARIF,
+   verdict layer) — later, by demand.**
+
+Anti-plagiarism line (owner decision, recorded): detection *capabilities*
+are published research and not ownable; we never read WeightScan's
+source and wrote 100% of our own design (check IDs, registry, severity
+calibration, exclusions). WeightScan naming stays out of the README
+(owner has not confirmed it).
+
+## Phase C — `weighthound demo` (committed 6e6ab8f)
+
+- Fixture builders moved from `scripts/make_fixtures.py` into the
+  package (`src/weighthound/demo.py`): `scripts/` is not in the wheel
+  (verified against `dist/weighthound-0.2.0-py3-none-any.whl`), so pip
+  users could not run the dev script — the demo had to be a subcommand.
+  One source of truth: demo subcommand + dev script + test suite.
+- `cmd_demo` in `cli.py`: builds the full fixture set in a temp dir,
+  scans `DEMO_PICKS` (drift-guarded by test), prints per-file verdicts,
+  rmtree's the temp dir (tested). Exit 0 whenever the demo ran — the
+  detections ARE the demonstration.
+- `scripts/make_fixtures.py` + conftest `fx` = thin wrappers.
+
+Verification (actual output, 2026-12-30):
+
+```
+145 passed in 0.47s          # 140 + 5 new in tests/test_demo.py
+diff -r fx_old fx_new        # old script (git e791924) vs packaged builders
+differing files (excluding README.txt): 0   # byte-identity of the move
+```
+
+New tests: determinism (byte-hash of double build), DEMO_PICKS drift,
+demo output + exit code, temp-dir cleanup, script wrapper end-to-end.
+
+## Phase D — invisible-Unicode steganography (GGUF-009 / ST-006 / ONNX-006)
+
+New shared module `src/weighthound/unicode_stego.py`, wired into the
+three text-bearing auditors:
+
+- **GGUF-009** — `tokenizer.chat_template` + string metadata KVs
+  (all other `tokenizer.*` data tables excluded — same rule as GGUF-008).
+- **ST-006** — `__metadata__` strings, swept recursively.
+- **ONNX-006** — the same four proto string fields ONNX-004 covers.
+
+Character classes and severity (registry entries carry the full
+rationale; `weighthound explain` prints them):
+
+| class | codepoints | severity | note |
+|---|---|---|---|
+| tag | U+E0000..E007F | HIGH | decodable to ASCII → decoded into evidence; division-flag (after U+1F3F4) exempt |
+| override | U+202A/202B/202D/202E | HIGH | LRE/RLE/LRO/RLO — Trojan-Source class |
+| bidi | U+2066..U+2069, U+200E, U+200F | MEDIUM | isolates/marks — possible legitimate RTL, review not proof |
+| pdf | U+202C | LOW | lone pop-directional = rendering artifact |
+
+Deliberately NOT flagged (false-positive discipline, in every registry
+`limits`): ZWSP/ZWNJ/ZWJ (emoji, Persian half-space), BOM, variation
+selectors, soft hyphen. Reports escape flagged chars as ‹U+XXXX› so the
+hidden text becomes visible. ASCII fast-path (`text.isascii()`) keeps
+the sweep O(1) on the common case.
+
+Fixtures: `stego_bidi.gguf`, `stego_tags.gguf` (tag run spelling
+"exfil data"), `stego_meta.safetensors` (isolates), `stego_doc.onnx`;
+all four added to DEMO_PICKS. Registry: 36 → 39 checks; count test
+updated; 8 new tests in `tests/test_unicode_stego.py` (classifier,
+clean-text FP discipline incl. family emoji + division flag + Persian,
+severity calibration, tag decoding, double-sweep regression,
+end-to-end × 3 containers, benign fixtures stay clean).
+
+**Defect caught during verification (fixed pre-commit, never shipped):**
+the GGUF sweep double-collected `chat_template` (inverted exclusion
+condition) → demo showed HIGH×2 LOW×2 for stego_bidi.gguf instead of
+HIGH×1 LOW×1. Caught by reading the demo output, fixed, regression
+assertion added (`len(g) == 2`).
+
+Verification (actual output, 2026-12-30):
+
+```
+153 passed in 0.41s
+153 passed in 0.39s          # LC_ALL=C PYTHONUTF8=0
+
+weighthound demo (excerpt):
+  stego_bidi.gguf            gguf          HIGH×1 LOW×1
+  stego_tags.gguf            gguf          HIGH×1
+  stego_meta.safetensors     safetensors   MEDIUM×1
+  stego_doc.onnx             onnx          HIGH×1 LOW×1
+```
+
+README "Try it in 60 seconds" block refreshed with the real 36-fixture /
+14-pick output; check count 36 → 39 in README + AGENTS.md; CHANGELOG
+[Unreleased] entry added.
+
+## Phase A — examples/ (PENDING)
+
+Planned: `scripts/make_examples.py` → `examples/benign/` (curated tiny
+real HF repos, verified CLEAN + commit SHAs pinned in a MANIFEST) +
+`examples/detections/` (one report per detection class from synthetic
+fixtures) + `tests/test_examples.py` regen-diff (normalizing
+`generated_at`) + README "Real reports" section.

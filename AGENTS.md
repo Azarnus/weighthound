@@ -28,7 +28,7 @@ Python for tests. Local-first: everything runs on the owner's machine.
 - `.venv/bin/python -m weighthound scan <file-or-dir>... [--out R.json] [--md R.md] [--html R.html] [--hash] [-q]` — full static audit; exit 0 clean / 1 findings ≥ MEDIUM / 2 error. (`--html` = self-contained browser report; also on `scan-repo` / `ollama-verify`.)
 - `.venv/bin/python -m weighthound ollama-verify --store DIR [--model NAME[:TAG]] [--out R.json] [--md R.md] [--html R.html]` — re-hash store blobs, compare against manifest digests; read-only. Defaults to `$OLLAMA_MODELS` or `~/.ollama/models`. Full-store run on the owner's store ≈ 52 s (~70 GiB hashed).
 - `.venv/bin/python -m weighthound scan-repo <hf-repo-id> [--list] [--revision REF] [--max-download-mb N] [--include GLOB] [--exclude GLOB] [--out R.json] [--md R.md] [--html R.html]` — fetch a Hugging Face **model** repo, verify each download against HF's declared LFS sha256, then run the static audits; downloads go to a throwaway temp dir (default cap 64 MB/file; `0` = no cap). Optional `HF_TOKEN` env for gated repos. Models only in v1 (datasets = fast-follow).
-- `.venv/bin/python -m weighthound explain [CHECK-ID...]` — why a check exists and why its severity; no args = catalog of all 36 checks. Rationale registry: `src/weighthound/checks_meta.py` (single source of truth; a consistency test fails the suite when a `check_id` literal lacks an entry).
+- `.venv/bin/python -m weighthound explain [CHECK-ID...]` — why a check exists and why its severity; no args = catalog of all 39 checks. Rationale registry: `src/weighthound/checks_meta.py` (single source of truth; a consistency test fails the suite when a `check_id` literal lacks an entry).
 - `.venv/bin/python -m build && .venv/bin/python -m twine check --strict dist/*` — packaging verification (dev extras: build, twine). Release = push a `v*` tag → `.github/workflows/release.yml` publishes to PyPI via trusted publishing. CI matrix (3 OSes × py3.11–3.14) lives in `.github/workflows/ci.yml` — macOS is a separate job serialized with `max-parallel: 1`, a workaround for GitHub's macOS-arm64 runner crunch (queued jobs are auto-cancelled after ~15 min without a runner). Read the ci.yml comments before touching the topology.
 
 ## Hard rules (enforced by the owner, not by tooling)
@@ -58,7 +58,9 @@ Python for tests. Local-first: everything runs on the owner's machine.
   self-explaining reports, pre-release bug bounty: 3 defects found +
   fixed — FIFO hang, silent depth-cap truncation, whole-scan abort on
   unknown zip versions — plus the deterministic `scripts/fuzz_bounty.py`
-  harness). **Tests: 140 passed.** Tagged `v0.2.0` (= M00–M10) on
+  harness). **Tests: 153 passed** (2026-12-30; mission 11 adds
+  `weighthound demo` + the invisible-Unicode stego check — registry
+  now 39 checks; see STATE.md Next item 2). Tagged `v0.2.0` (= M00–M10) on
   2026-12-28 and **published to PyPI 2026-12-29** (0.2.0 live; trusted
   publishing permanent — future releases = push a `v*` tag). Repo:
   github.com/Azarnus/weighthound (**public since 2026-12-29**, owner

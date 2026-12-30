@@ -8,6 +8,21 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Invisible-Unicode steganography detection** (GGUF-009 / ST-006 /
+  ONNX-006, shared module `unicode_stego.py`) — catches text that is
+  invisible to a human reviewer but fully visible to the AI consuming
+  the file: directional overrides (LRE/RLE/LRO/RLO — the BiDi
+  "Trojan-Source" prompt-injection class), tag characters U+E0000..
+  E007F (which can spell arbitrary sentences — decoded into the
+  evidence when they map to ASCII), and bidi isolates/marks. Reports
+  escape each flagged character as ‹U+XXXX› so the hidden text becomes
+  visible. Severity: HIGH overrides/tags, MEDIUM isolates (possible
+  legitimate RTL — review, not proof), LOW lone pop-directional.
+  False-positive discipline: ZWJ/ZWSP/ZWNJ (emoji, Persian half-space),
+  BOM, variation selectors deliberately NOT flagged; division-flag
+  emoji (🏴 + tags) exempt; tokenizer data tables excluded (same rule
+  as GGUF-008). Registry now 39 checks; 8 new tests incl. a
+  double-sweep regression.
 - `weighthound demo` — the 60-second self-demo: generates the full
   synthetic fixture set (inert bytes, never executed) in a temp dir,
   scans a representative subset, prints per-file verdicts spanning

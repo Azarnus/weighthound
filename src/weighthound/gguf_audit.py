@@ -18,6 +18,7 @@ from typing import Any
 
 from .findings import Finding, Severity
 from .gguf_parser import GgufFile, GgufParseError, parse_gguf
+from .unicode_stego import scan_stego
 
 # --- Jinja2 SSTI / template-as-code patterns (static string scan only;
 # --- templates are NEVER rendered, by anyone, ever)
@@ -256,6 +257,28 @@ def audit_gguf(path: str, identity=None) -> list[Finding]:
     if template:
         findings.extend(scan_jinja_template(template, file=path))
     findings.extend(_scan_metadata_values(g, path))
+
+    # --- invisible-Unicode sweep (GGUF-009) ---
+    # Same exclusion rule as _scan_metadata_values: tokenizer.chat_template
+    # IS swept (it is the code-like part of the tokenizer — exactly where a
+    # hidden instruction would live), every other tokenizer.* key is a
+    # data table and stays untouched.
+    stego_texts: list[tuple[str, str]] = []
+    if template:
+        stego_texts.append(("tokenizer.chat_template", template))
+
+    def _collect(obj: Any, key: str) -> None:
+        if isinstance(obj, str):
+            stego_texts.append((key, obj))
+        elif isinstance(obj, list):
+            for item in obj:
+                _collect(item, key)
+
+    for key, value in g.kv.items():
+        if key.startswith("tokenizer."):
+            continue  # chat_template swept above; other tokenizer.* = data tables
+        _collect(value, key)
+    findings.extend(scan_stego(stego_texts, path, "GGUF-009"))
 
     # --- provenance observations (INFO, never findings-by-themselves) ---
     # Split-shard awareness: llama.cpp-style splits mark every shard with

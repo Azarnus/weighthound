@@ -16,7 +16,13 @@ this project starts here.
   windows 4/4 + macos 3/4 green on single commits (three commits with
   all three OSes green); zero test failures since the C3 fix; macos
   py3.11 platform-capacity-blocked (full evidence + owner closure
-  decision: Next item 1(b)).
+  decision: Next item 1(b)). First-green data point 2026-12-30: run
+  52614307732 completed macos py3.11 SUCCESS (12th attempt).
+- **Mission 11 (2026-12-30, in progress):** `weighthound demo`
+  subcommand + invisible-Unicode steganography check (GGUF-009 /
+  ST-006 / ONNX-006; registry 39 checks). Suite: **153 passed**.
+  `examples/` (committed real reports) pending. See Next item 2 +
+  docs/handoffs/mission-11-demo-examples-stego.md.
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -318,9 +324,29 @@ this project starts here.
     check.) Sync state at the same time: HEAD = origin/main = `44cebcb`
     (0/0), tags v0.1.0→`986cf23` + v0.2.0→`4ca3f01` local == remote,
     working tree clean, single branch, no dist//samples tracked.
-2. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+2. **Mission 11 record (2026-12-30): demo + stego check done,
+   examples pending.** (a) `weighthound demo` subcommand (6e6ab8f):
+   fixture builders moved into the package (`weighthound.demo` —
+   scripts/ is not in the wheel, so pip users could not run the dev
+   script before); demo builds 36 inert fixtures in a temp dir, scans
+   14, prints verdicts, exits 0 (detections ARE the demonstration).
+   Byte-identity of the move proven: old script (e791924) vs packaged
+   builders → `diff -r` = 0 differing files. (b) Invisible-Unicode
+   steganography check GGUF-009/ST-006/ONNX-006 (shared module
+   `unicode_stego.py`): BiDi overrides + tag characters (decoded into
+   evidence) + isolates/marks; ‹U+XXXX› escaping makes the hidden
+   visible; FP discipline (ZWJ/ZWNJ/BOM/variation selectors not
+   flagged, division flags exempt, tokenizer data tables excluded);
+   registry 36 → 39. Double-sweep defect caught pre-commit via demo
+   output (see mission file). Suite: **153 passed** (also under
+   `LC_ALL=C PYTHONUTF8=0`). (c) Tier decision recorded in
+   docs/handoffs/mission-11-demo-examples-stego.md: stego implemented
+   now; carving/entropy → v0.3.0 first, then Range-lite, then Tier 2;
+   Tier 3 by demand. (d) Phase A (`examples/` with committed real
+   reports + regen-diff test) is the remaining work.
+3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
-3. Later, by demand: SARIF output / GitHub Action for CI integration;
+4. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

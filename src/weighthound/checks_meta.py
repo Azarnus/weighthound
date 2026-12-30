@@ -108,6 +108,31 @@ CHECKS: dict[str, CheckMeta] = {
         "HIGH for download-and-execute strings; LOW for a plain URL (model "
         "cards legitimately link to documentation — not malicious by itself).",
     ),
+    "GGUF-009": CheckMeta(
+        "GGUF-009", "GGUF", "Invisible Unicode in template/metadata",
+        "The chat template or a string metadata value contains Unicode "
+        "characters that render invisible or near-invisible: directional "
+        "overrides (LRE/RLE/LRO/RLO — the Trojan-Source class), tag "
+        "characters (U+E0000..E007F, which can spell arbitrary sentences), "
+        "or bidi isolates/marks. The report escapes each flagged character "
+        "as ‹U+XXXX› so the hidden text becomes visible to the reviewer.",
+        "These characters are fully visible to the AI consuming the file "
+        "but invisible to the human reviewing it — a published "
+        "prompt-injection vector (BiDi-override and Unicode-tag "
+        "steganography attacks) that matters more as models get wired "
+        "into agents. HIGH for overrides and tag characters (essentially "
+        "never legitimate in metadata; tag runs are decoded into the "
+        "evidence when they spell text); MEDIUM for isolates/marks (can "
+        "be legitimate RTL text — review required, not proof); LOW for a "
+        "lone pop-directional (rendering artifact).",
+        "Scans tokenizer.chat_template + string metadata KVs; all other "
+        "tokenizer.* data tables are excluded (a tokenizer must be able "
+        "to encode any text — same exclusion as GGUF-008). Deliberately "
+        "NOT flagged: ZWSP/ZWNJ/ZWJ, BOM, variation selectors, soft "
+        "hyphen — legitimate emoji/ligature/Persian usage would drown "
+        "the signal. Tag runs directly after U+1F3F4 (division-flag "
+        "emoji) are exempt.",
+    ),
     # --- pickle / PyTorch .bin (pickle_scan.py) -------------------------------
     "PICKLE-001": CheckMeta(
         "PICKLE-001", "pickle", "Dangerous global reference",
@@ -198,6 +223,24 @@ CHECKS: dict[str, CheckMeta] = {
         "A place to hide payloads in plain sight inside an otherwise-tiny "
         "header. LOW: size alone is not malicious, but it is unusual.",
     ),
+    "ST-006": CheckMeta(
+        "ST-006", "safetensors", "Invisible Unicode in __metadata__",
+        "A string inside __metadata__ contains Unicode characters that "
+        "render invisible or near-invisible: directional overrides, tag "
+        "characters (decodable into arbitrary text), or bidi isolates/"
+        "marks. Each flagged character is escaped as ‹U+XXXX› in the "
+        "report so the reviewer sees where it sits.",
+        "safetensors cannot carry executable code, so its metadata is "
+        "the natural hiding place for text an AI agent will read but a "
+        "human reviewer cannot see (BiDi-override / tag-steganography "
+        "prompt-injection class). Same severity calibration as GGUF-009: "
+        "HIGH overrides/tags, MEDIUM isolates/marks (possible legitimate "
+        "RTL), LOW lone pop-directional.",
+        "Sweeps __metadata__ strings recursively (dict/list); tensor "
+        "names are not swept. Same deliberate exclusions as GGUF-009 "
+        "(ZWJ/ZWSP/ZWNJ, BOM, variation selectors) and the same "
+        "division-flag-emoji exemption.",
+    ),
     # --- ONNX (onnx_audit.py) --------------------------------------------------
     "ONNX-001": CheckMeta(
         "ONNX-001", "ONNX", "Not a parseable ModelProto",
@@ -236,6 +279,24 @@ CHECKS: dict[str, CheckMeta] = {
         "An opset_import domain other than the standard ai.onnx domains.",
         "Custom domains are legitimate (vendor ops) but rare in downloadable "
         "models. INFO: provenance context.",
+    ),
+    "ONNX-006": CheckMeta(
+        "ONNX-006", "ONNX", "Invisible Unicode in proto string fields",
+        "producer_name / producer_version / domain / doc_string contain "
+        "Unicode characters that render invisible or near-invisible: "
+        "directional overrides, tag characters (decodable into arbitrary "
+        "text), or bidi isolates/marks. Flagged characters are escaped "
+        "as ‹U+XXXX› in the report.",
+        "ONNX string fields are rendered in viewers and read by agent "
+        "tooling; invisible characters there are a prompt-injection "
+        "hiding spot an AI reads but a human cannot see (BiDi-override / "
+        "tag-steganography class). Same severity calibration as "
+        "GGUF-009/ST-006: HIGH overrides/tags, MEDIUM isolates/marks, "
+        "LOW lone pop-directional.",
+        "Sweeps the same four string fields ONNX-004 covers (1 MiB cap "
+        "per field). Raw_data payloads are not swept (same limit as "
+        "ONNX-004). Same deliberate exclusions (ZWJ/ZWSP/ZWNJ, BOM, "
+        "variation selectors) and division-flag-emoji exemption.",
     ),
     # --- HDF5 (h5_audit.py) ----------------------------------------------------
     "HDF5-001": CheckMeta(

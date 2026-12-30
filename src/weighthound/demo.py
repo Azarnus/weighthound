@@ -13,8 +13,12 @@ SAFETY NOTES (read before editing):
   an object whose __reduce__ returns (callable, args) serializes a
   reference to the callable — it does NOT call it. Nothing here runs any
   payload. (Same technique picklescan's own test suite uses.)
-- Fixtures are deterministic: same bytes every run, no randomness.
-  tests/test_demo.py pins this (build twice, compare hashes).
+- Fixtures are deterministic: same bytes every run AND on every platform,
+  no randomness. tests/test_demo.py pins same-run determinism (build
+  twice, compare hashes); defect W1 (2026-12-30) fixed cross-platform
+  determinism — pickle embeds os.system's build-platform module
+  ('posix'/'nt') and broke the examples regen-diff on Windows CI
+  (see _canon_pickle).
 - Output is inert bytes; consumers write them to temp dirs or
   tests/fixtures/generated/ (gitignored).
 
@@ -206,6 +210,54 @@ def build_pickle_zip(inner: bytes, *, name: str = "weighthound-fixture") -> byte
         zf.writestr(f"{name}/version", "3\n")
         zf.writestr(f"{name}/weighthound-fake-tensor", b"\x00" * 64)
     return buf.getvalue()
+
+
+# --- platform canonicalization (defect W1, 2026-12-30) ---------------------
+# pickle.dumps embeds the BUILD platform's module name for os.system:
+# 'posix' on Linux/Unix, 'nt' on Windows. The examples regen-diff contract
+# (tests/test_examples.py) requires byte-identical fixtures on every OS —
+# Windows CI was red on all 4 legs since mission 11 because of this one
+# token. The pickler verifies object identity at dump time ("it's not the
+# same object as posix.system"), so a forged __module__ cannot be used;
+# the encoded token is rewritten instead:
+#
+#   protocol >= 3 (STACK_GLOBAL):  \x8c\x02'nt'   ->  \x8c\x05'posix'
+#                                  (+3 bytes; the single leading FRAME
+#                                  length is repaired by the same delta)
+#   protocol 2   (legacy GLOBAL):  'nt\nsystem\n'  ->  'posix\nsystem\n'
+#
+# Fixture string payloads are printable ASCII, so these control-byte
+# patterns cannot collide with payload text. The regression test in
+# tests/test_pickle_scan.py disassembles EVERY pickle fixture on EVERY
+# host (pickletools — never load, core rule) and asserts the canonical
+# form; if CPython's encoding ever changes, that test fails loudly.
+_NT_SBU = b"\x8c\x02nt"          # SHORT_BINUNICODE 'nt'      (proto >= 3)
+_POSIX_SBU = b"\x8c\x05posix"    # SHORT_BINUNICODE 'posix'   (proto >= 3)
+_NT_LEGACY = b"cnt\nsystem\n"        # legacy GLOBAL operand (proto 2)
+_POSIX_LEGACY = b"cposix\nsystem\n"  #   ... canonical form
+
+
+def _canon_pickle(data: bytes) -> bytes:
+    """Rewrite platform-specific os.system module tokens to canonical
+    'posix' (see the W1 note above). Streams without the token are
+    returned unchanged — on Linux/Unix this is a no-op, so fixture bytes
+    there are exactly what pickle.dumps produced.
+
+    CONTRACT: pass exactly ONE pickle stream (one PROTO header at offset
+    0). Concatenated streams must be canonicalized part-by-part BEFORE
+    concatenation — multi_stream.pkl does exactly that (the FRAME repair
+    below only knows the single leading frame)."""
+    n = data.count(_NT_SBU) + data.count(_NT_LEGACY)
+    if not n:
+        return data
+    out = bytearray(data.replace(_NT_SBU, _POSIX_SBU).replace(_NT_LEGACY, _POSIX_LEGACY))
+    # +3 bytes per replacement; every proto-4 stream from these tiny
+    # pickles carries a single FRAME at offset 2 covering the rest —
+    # repair its declared length. Proto 2 has no framing.
+    if len(out) > 7 and out[0] == 0x80 and out[1] >= 4 and out[2] == 0x95:
+        ln = int.from_bytes(out[3:7], "little") + 3 * n
+        out[3:7] = ln.to_bytes(4, "little")
+    return bytes(out)
 
 
 # -------------------------------------------------------- safetensors fixtures
@@ -509,17 +561,27 @@ def build_all(out_dir: str, *, verbose: bool = True) -> list[str]:
     benign_obj = {"weight": [1.0, 2.0, 3.0], "arch": "fixture"}
     put("benign.pkl", pickle.dumps(benign_obj, protocol=5))
     put("benign_model.bin", build_pickle_zip(pickle.dumps(benign_obj, protocol=5)))
-    put("rce.pkl", pickle.dumps({"weights": _Evil()}, protocol=4))
+    # Every os.system-bearing fixture goes through _canon_pickle (W1):
+    # the serialized module token is 'posix' on EVERY platform, so the
+    # fixture bytes — and the committed examples — are host-independent.
+    put("rce.pkl",
+        _canon_pickle(pickle.dumps({"weights": _Evil()}, protocol=4)))
     # Protocol-2 variant: uses the legacy GLOBAL opcode ("module name" as a
     # single operand) instead of STACK_GLOBAL — different resolution path.
-    put("rce_proto2.pkl", pickle.dumps({"weights": _Evil()}, protocol=2))
+    put("rce_proto2.pkl",
+        _canon_pickle(pickle.dumps({"weights": _Evil()}, protocol=2)))
     put("rce_nested.bin", build_pickle_zip(
-        pickle.dumps({"state": {"w": _Evil()}, "cfg": _EvilNested()}, protocol=4)
+        _canon_pickle(
+            pickle.dumps({"state": {"w": _Evil()}, "cfg": _EvilNested()}, protocol=4)
+        )
     ))
     # A pickle stream hidden inside a bytes operand (evasion trick): the outer
-    # dict pickles the *inner serialized bytes*, not the object.
+    # dict pickles the *inner serialized bytes*, not the object. Canonicalize
+    # the INNER stream before embedding — the outer literal's length prefix
+    # must match the canonical bytes.
     put("nested_pickle.bin", build_pickle_zip(
-        pickle.dumps({"w": pickle.dumps(_Evil(), protocol=4)}, protocol=4)
+        pickle.dumps(
+            {"w": _canon_pickle(pickle.dumps(_Evil(), protocol=4))}, protocol=4)
     ))
     # Concatenated-stream regression (real-file lesson 2026-12-26,
     # tiny-distilbert pytorch_model.bin): a benign stream followed by the
@@ -527,7 +589,7 @@ def build_all(out_dir: str, *, verbose: bool = True) -> list[str]:
     put(
         "multi_stream.pkl",
         pickle.dumps(123456789012345678901234, protocol=2)
-        + pickle.dumps({"weights": _Evil()}, protocol=4),
+        + _canon_pickle(pickle.dumps({"weights": _Evil()}, protocol=4)),
     )
     # Unusual-but-harmless global (math.sqrt): must raise INFO only, never fail.
     class _Harmless:

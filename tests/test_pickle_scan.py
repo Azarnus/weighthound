@@ -40,9 +40,9 @@ def test_rce_proto2_legacy_global(fx):
     findings = audit_pickle(fx("rce_proto2.pkl"))
     crit = [f for f in findings if f.severity == Severity.CRITICAL]
     assert crit, f"legacy GLOBAL payload missed: {[f.title for f in findings]}"
-    # the fixture embeds the HOST's os.system reference: posix on Linux,
-    # nt on Windows (first cross-platform CI run, 2026-12-29) — all are
-    # CRITICAL aliases of the same execution primitive
+    # since W1 (2026-12-30) the fixture serializes the canonical
+    # 'posix.system' reference on EVERY platform; the alias set stays
+    # accepted so a host regression fails loudly here, not silently
     assert any(
         f.evidence.get("module") in ("posix", "os", "nt") and f.evidence.get("name") == "system"
         for f in crit
@@ -53,7 +53,7 @@ def test_rce_nested_globals(fx):
     findings = audit_pickle(fx("rce_nested.bin"))
     crit = [f for f in findings if f.severity == Severity.CRITICAL]
     mods = {(f.evidence.get("module"), f.evidence.get("name")) for f in crit}
-    # the os.system alias is host-dependent (posix Linux / nt Windows)
+    # canonical posix.system on every host since W1 (2026-12-30)
     assert any(m in ("posix", "os", "nt") and n == "system" for m, n in mods), mods
     assert ("builtins", "eval") in mods
 
@@ -113,3 +113,61 @@ def test_entry_size_cap(fx, monkeypatch):
     checks = _checks(findings)
     assert "PICKLE-004" in checks
     assert any("too large" in f.title for f in checks["PICKLE-004"])
+
+
+def test_pickle_fixtures_are_platform_canonical(fx):
+    """Defect W1 regression (2026-12-30): pickle.dumps embeds the BUILD
+    platform's module name for os.system ('posix' on Linux/Unix, 'nt' on
+    Windows). The examples regen-diff contract (test_examples.py) requires
+    byte-identical fixtures on every OS — Windows CI was red on all 4 legs
+    since mission 11 (2f09a54..119d1c7) because of this one token.
+    Fixtures now go through demo._canon_pickle; this test enforces the
+    contract ON EVERY HOST:
+
+    1. every pickle fixture stream disassembles cleanly (pickletools —
+       never load, core rule) and carries no platform-specific 'nt' token;
+    2. simulating the Windows encoding (nt token + 3-byte-shorter FRAME)
+       and running it through _canon_pickle reproduces the canonical
+       bytes exactly — i.e. Windows CI sees identical fixture bytes.
+    """
+    import io
+    import pickle
+    import pickletools
+    import zipfile
+
+    from weighthound import demo
+    from weighthound.demo import _canon_pickle
+
+    def _streams(name: str) -> list[bytes]:
+        with open(fx(name), "rb") as fh:
+            raw = fh.read()
+        if name.endswith(".bin"):
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                return [zf.read(n) for n in zf.namelist() if n.endswith(".pkl")]
+        return [raw]
+
+    def _to_win_form(data: bytes) -> bytes:
+        """What Windows pickle.dumps would produce from the same source."""
+        legacy = b"cposix\nsystem\n"
+        if legacy in data:
+            return data.replace(legacy, b"cnt\nsystem\n")
+        sbu = data.replace(b"\x8c\x05posix", b"\x8c\x02nt")
+        b = bytearray(sbu)
+        ln = int.from_bytes(b[3:7], "little") - 3
+        b[3:7] = ln.to_bytes(4, "little")
+        return bytes(b)
+
+    for name in ["rce.pkl", "rce_proto2.pkl", "rce_nested.bin",
+                 "nested_pickle.bin", "multi_stream.pkl"]:
+        for s in _streams(name):
+            list(pickletools.genops(io.BytesIO(s)))  # raises if malformed
+            assert b"\x8c\x02nt" not in s, f"{name}: Windows 'nt' token survived"
+            assert b"cnt\nsystem\n" not in s, f"{name}: legacy 'nt' operand survived"
+
+    # Windows-encoding round-trip, per stream (the documented _canon_pickle
+    # contract; multi_stream.pkl is concatenated part-by-part in build_all,
+    # and its fixture bytes are asserted above).
+    inner = pickle.dumps(demo._Evil(), protocol=4)
+    assert _canon_pickle(_to_win_form(inner)) == inner
+    p2 = pickle.dumps({"weights": demo._Evil()}, protocol=2)
+    assert _canon_pickle(_to_win_form(p2)) == p2

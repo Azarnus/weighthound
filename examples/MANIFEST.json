@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-30",
-  "tool_version": "0.2.0",
+  "tool_version": "0.3.0",
   "how_to_regenerate": "python scripts/make_examples.py  (detections are offline; benign needs network)",
   "determinism": "reports are byte-stable after normalization (dates + temp paths); tests/test_examples.py regenerates and diffs the detection section",
   "benign": [

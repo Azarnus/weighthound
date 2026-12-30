@@ -1,6 +1,6 @@
 {
   "tool": "weighthound",
-  "tool_version": "0.2.0",
+  "tool_version": "0.3.0",
   "command": "scan-repo",
   "repo_summary": {
     "repo": "sshleifer/tiny-distilbert-base-cased-distilled-squad",

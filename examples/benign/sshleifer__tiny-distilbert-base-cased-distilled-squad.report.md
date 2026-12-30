@@ -1,7 +1,7 @@
 # weighthound scan report
 
 - **Date:** <normalized>
-- **Tool version:** 0.2.0
+- **Tool version:** 0.3.0
 - **Files scanned:** 7
 - **Verdict:** **CLEAN** — No finding reached the fail threshold (MEDIUM). Advisory observations, if any, never fail a scan. CLEAN is not a certification of safety — see “Limits of this scan” below.
 

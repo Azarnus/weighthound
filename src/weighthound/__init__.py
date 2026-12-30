@@ -3,4 +3,4 @@
 Core law: NEVER load or execute a model. Static byte inspection only.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

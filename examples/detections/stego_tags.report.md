@@ -1,7 +1,7 @@
 # weighthound scan report
 
 - **Date:** <normalized>
-- **Tool version:** 0.2.0
+- **Tool version:** 0.3.0
 - **Files scanned:** 1
 - **Verdict:** **FINDINGS** — At least one finding reached the fail threshold (MEDIUM). Treat the affected files as untrusted until reviewed; the “Checks that fired” section explains every finding.
 

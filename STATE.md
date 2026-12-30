@@ -398,7 +398,15 @@ this project starts here.
    (created, never executed), demo 21 picks, examples +3 pairs
    (injection/py_dropper/Modelfile_evil). Mission file:
    docs/handoffs/mission-14-tier2-python-template.md.
-   **NEXT: release v0.3.0** (owner: "Attack Tier 2 then release!").
+   **NEXT: release v0.3.0 — READY, deferred to 2026-12-31.** Release
+   prep done (commit `119d1c7`: version 0.3.0, CHANGELOG dated,
+   examples regenerated; suite 221 passed both locales; `uv build`
+   verified locally). CI for `119d1c7` stalled queued 19:09-19:55 UTC
+   (Actions-side dispatch stall, not a workflow problem; `bf8772e`
+   completed fine). Owner decision: defer to tomorrow; all CI-gate
+   automations deleted, no background tasks. **Runbook: mission file
+   "Release runbook — 2026-12-31"** — check CI green, tag `119d1c7`,
+   push tag (trusted publishing), verify PyPI, upgrade tool, sync docs.
 6. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 7. Later, by demand: SARIF output / GitHub Action for CI integration;

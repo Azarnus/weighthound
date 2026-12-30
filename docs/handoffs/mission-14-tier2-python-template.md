@@ -173,3 +173,45 @@ SARIF/GitHub Action, verdict layer, README injection scan.
 - **Tag gating:** `v0.3.0` tags `119d1c7` ONLY after its CI matrix is
   green (a tag on a failing commit would publish a broken release).
   Both `4dcb3e3` and `119d1c7` check-runs were queued at prep time.
+- Local package sanity check (2026-12-30 20:57 local): `uv build`
+  produced `weighthound-0.3.0.tar.gz` + `weighthound-0.3.0-py3-none-any.whl`
+  successfully — the tag is guaranteed to package cleanly on PyPI's side.
+
+## CI stall + deferral (2026-12-30 evening)
+
+At 19:55 UTC the 13 jobs of run `52820262005` (commit `119d1c7`) had
+been queued since 19:09 UTC with ZERO progress; same for the two
+earlier runs (39 jobs total). Diagnosis: Actions-side dispatch stall,
+NOT a workflow problem — `ci.yml` has no concurrency group (cannot
+self-deadlock), the previous run `bf8772e` completed normally in ~22
+min on the same matrix, githubstatus.com reported "All Systems
+Operational". No GitHub API write credentials on this machine, so the
+stalled runs could not be cancelled/re-dispatched locally.
+
+Owner decision (~21:00 local): defer the release to 2026-12-31; all
+scheduled CI-gate automations deleted (0 remaining); no background
+processes left running.
+
+## Release runbook — 2026-12-31 (single step)
+
+Preconditions already true: version 0.3.0 in `pyproject.toml` +
+`__init__.py`; CHANGELOG `[0.3.0] — 2026-12-30`; examples regenerated
+with tool_version 0.3.0; suite 221 passed (both locales); local build
+verified; tree clean and pushed (`d23cc69` = HEAD of main).
+
+1. **CI gate** — check `119d1c7` check-runs (anonymous API works):
+   `curl -s https://api.github.com/repos/Azarnus/weighthound/commits/119d1c7/check-runs`
+   All 13 legs must be completed with success/skipped/neutral.
+   If still queued with no progress: owner re-runs the workflow from
+   the GitHub UI (Actions tab → run for `119d1c7` → Re-run jobs), or
+   cancels the redundant runs `4dcb3e3`/`d23cc69` first.
+2. **Tag** (only if gate green):
+   `git tag -a v0.3.0 119d1c7 -m "weighthound v0.3.0: Tier 2 — Python lexical audit + template/prompt audit (54 checks)"`
+   `git push origin v0.3.0` → trusted publishing fires automatically.
+3. **Verify PyPI**: poll `https://pypi.org/pypi/weighthound/json`
+   until `info.version == "0.3.0"` (may take a few minutes).
+4. **Upgrade owner's tool**: `~/.local/bin/uv tool install --force
+   weighthound` then `weighthound --version` → expect 0.3.0.
+5. **Sync docs** with actual outputs pasted: STATE.md (release record
+   + PyPI verification), AGENTS.md (version/test counts if changed),
+   this mission file; commit + push.

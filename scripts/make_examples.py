@@ -80,20 +80,55 @@ def _run_scan(args: list[str], expect: set[int]) -> None:
         )
 
 
-def normalize_report_text(text: str, strips: list[tuple[str, str]]) -> str:
-    """Make a report byte-stable: normalize date fields + temp paths.
+#: Separator variants for prefix stripping. Windows reports store paths
+#: with '\\' (and JSON-escaped as '\\\\' in raw text) — a raw-text
+#: replace keyed on os.sep alone never matched on Windows (defect C5:
+#: CI 4/4 windows legs failed the regen-diff). Stripping is
+#: separator-aware and runs on the PARSED object (real backslashes), so
+#: it behaves identically on any host OS.
+_SEPS = ("\\", "/", os.sep)
 
-    `strips` = [(absolute_prefix_to_remove, replacement), ...] applied in
-    order (longest prefix first by the caller's arrangement).
-    """
-    text = _DATE_JSON_RE.sub('"generated_at": "<normalized>"', text)
-    text = _DATE_MD_RE.sub("- **Date:** <normalized>", text)
+
+def _strip_prefixes(text: str, strips: list[tuple[str, str]]) -> str:
     for prefix, replacement in strips:
         if not prefix:
             continue  # str.replace("", x) would interleave x everywhere
-        text = text.replace(prefix + os.sep, replacement)
+        for sep in _SEPS:
+            text = text.replace(prefix + sep, replacement)
         text = text.replace(prefix, replacement)
     return text
+
+
+def _normalize_obj(obj, strips: list[tuple[str, str]]):
+    if isinstance(obj, str):
+        return _strip_prefixes(obj, strips)
+    if isinstance(obj, dict):
+        return {k: _normalize_obj(v, strips) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_normalize_obj(v, strips) for v in obj]
+    return obj
+
+
+def normalize_report_json(raw: str, strips: list[tuple[str, str]]) -> str:
+    """Make a JSON report byte-stable — parse-first (defect C5 fix).
+
+    Parsing turns JSON-escaped backslashes into real ones, so prefix
+    stripping works on any host OS. Re-serialized with the EXACT
+    settings findings.dump_json uses (indent=2, ensure_ascii=False,
+    trailing newline) so regenerated output is byte-identical to the
+    committed example.
+    """
+    doc = json.loads(raw)
+    doc["generated_at"] = "<normalized>"
+    doc = _normalize_obj(doc, strips)
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
+def normalize_report_text(text: str, strips: list[tuple[str, str]]) -> str:
+    """Make a markdown report byte-stable: normalize date + temp paths."""
+    text = _DATE_JSON_RE.sub('"generated_at": "<normalized>"', text)
+    text = _DATE_MD_RE.sub("- **Date:** <normalized>", text)
+    return _strip_prefixes(text, strips)
 
 
 def generate_detections() -> dict[str, str]:
@@ -122,7 +157,7 @@ def generate_detections() -> dict[str, str]:
                        "--out", jpath, "--md", mpath, "-q"], expect={0, 1})
             strips = [(fx_dir, "fixtures/"), (work, "")]
             with open(jpath, encoding="utf-8") as fh:
-                out[f"detections/{stem}.report.json"] = normalize_report_text(fh.read(), strips)
+                out[f"detections/{stem}.report.json"] = normalize_report_json(fh.read(), strips)
             with open(mpath, encoding="utf-8") as fh:
                 out[f"detections/{stem}.report.md"] = normalize_report_text(fh.read(), strips)
         return out
@@ -173,7 +208,7 @@ def generate_benign() -> tuple[dict[str, str], list[dict]]:
             # normalizing here.
             strips: list[tuple[str, str]] = []
             slug = repo.replace("/", "__")
-            out[f"benign/{slug}.report.json"] = normalize_report_text(raw, strips)
+            out[f"benign/{slug}.report.json"] = normalize_report_json(raw, strips)
             with open(mpath, encoding="utf-8") as fh:
                 out[f"benign/{slug}.report.md"] = normalize_report_text(fh.read(), strips)
             entries.append({
@@ -219,7 +254,15 @@ def main(argv: list[str] | None = None) -> int:
 
     reports = generate_detections()
     manifest_benign: list[dict] = []
-    if not args.skip_benign:
+    if args.skip_benign:
+        # preserve the committed benign entries — regenerating them needs
+        # network, and --skip-benign must not erase them (it once wrote
+        # "benign": [] over the committed MANIFEST)
+        existing = os.path.join(EXAMPLES, "MANIFEST.json")
+        if os.path.exists(existing):
+            with open(existing, encoding="utf-8") as fh:
+                manifest_benign = json.load(fh).get("benign", [])
+    else:
         b_reports, manifest_benign = generate_benign()
         reports.update(b_reports)
 

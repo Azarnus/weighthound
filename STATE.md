@@ -14,10 +14,12 @@ this project starts here.
   no secrets in tree or full history; LICENSE holder updated to Azarnus, `0626fdb`).
 - **CI:** cross-platform matrix verified 2026-12-29 — ubuntu 4/4 +
   windows 4/4 + macos 3/4 green on single commits (three commits with
-  all three OSes green); zero test failures since the C3 fix; macos
-  py3.11 platform-capacity-blocked (full evidence + owner closure
-  decision: Next item 1(b)). First-green data point 2026-12-30: run
-  52614307732 completed macos py3.11 SUCCESS (12th attempt).
+  all three OSes green); zero PRODUCT test failures since the C3 fix
+  (two test-harness defects followed — C4 stale fixture cache, C5
+  Windows path escaping in the examples normalizer — both CI-found,
+  both fixed same day; see register); macos runner capacity remains
+  the only open variable (full evidence + owner closure decision:
+  Next item 1(b); py3.11 first-green 2026-12-30, run 52614307732).
 - **Mission 11 (2026-12-30, COMPLETE):** `weighthound demo`
   subcommand + invisible-Unicode steganography check (GGUF-009 /
   ST-006 / ONNX-006; registry 39 checks) + `examples/` (committed
@@ -347,7 +349,7 @@ this project starts here.
    pinned `33a976c7ab7d`, CLEAN, 7 files) + 10 detection report pairs
    + MANIFEST (commit shas, LFS sha256s, exit codes, check ids);
    `tests/test_examples.py` regen-diffs detections byte-for-byte +
-   checks MANIFEST ↔ report consistency. Suite: **157 passed**.
+   checks MANIFEST ↔ report consistency. Suite: **158 passed**.
    Mission 11 complete (mission file: COMPLETE).
 3. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
@@ -480,6 +482,26 @@ this project starts here.
      `LC_ALL=C PYTHONUTF8=0`). (Register entry landed one commit
      after the fix — the insertion anchor failed on the first attempt;
      git history preserves both.)
+   - **C5 (2026-12-30, found by CI on the post-C4 runs, fixed same
+     day):** the examples regen-diff test (eeafd0b) failed all 4
+     windows legs while ubuntu went green and macos py3.11 succeeded
+     in 15s: `detections/*.report.json drifted`. Root cause: the
+     normalizer stripped temp prefixes from the RAW JSON text keyed on
+     `os.sep` — Windows reports store backslashes JSON-escaped
+     (`C:\\Users\\...`), so the single-backslash pattern never matched
+     and the temp path survived into the regenerated report. Fixed:
+     parse-first (`normalize_report_json` — backslashes become real
+     characters), separator-aware stripping (`\\`, `/`, os.sep),
+     re-serialized with dump_json's exact settings (indent=2,
+     ensure_ascii=False, trailing newline) → byte-stable on any host
+     OS. New regression test simulates Windows-style paths on any OS.
+     Bonus bug found while verifying: `--skip-benign` overwrote the
+     committed MANIFEST with `benign: []` — now preserves existing
+     entries (round-trip verified: 0 diff). Lessons: never key path
+     normalization on os.sep when data may come from another OS;
+     host-dependent test-harness defects are the C3 family (product
+     side) recurring in the test code. Verified: **158 passed**; all
+     20 detection reports byte-identical on Linux regeneration.
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

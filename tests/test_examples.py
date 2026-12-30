@@ -53,6 +53,36 @@ def test_detections_reproduce_byte_identical():
         )
 
 
+def test_json_normalizer_handles_windows_paths_on_any_os():
+    """Defect C5 regression: Windows reports store backslashes (JSON-
+    escaped in raw text); the normalizer must strip temp prefixes on ANY
+    host OS — parse-first + separator-aware. The old raw-text/os.sep
+    version never matched on Windows and CI failed all 4 windows legs
+    (eeafd0b..b5ad522 runs)."""
+    win_prefix = "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\weighthound-examples-abc\\fixtures"
+    doc = {
+        "generated_at": "2026-12-30T00:00:00+00:00",
+        "files": [{
+            "path": win_prefix + "\\rce.pkl",
+            "identity": {"path": win_prefix + "\\rce.pkl"},
+            "findings": [{"file": win_prefix + "\\rce.pkl"}],
+        }],
+    }
+    out = make_examples.normalize_report_json(json.dumps(doc), [(win_prefix, "fixtures/")])
+    parsed = json.loads(out)
+    f = parsed["files"][0]
+    assert f["path"] == "fixtures/rce.pkl"
+    assert f["identity"]["path"] == "fixtures/rce.pkl"
+    assert f["findings"][0]["file"] == "fixtures/rce.pkl"
+    assert parsed["generated_at"] == "<normalized>"
+    assert out.endswith("}\n")
+    # posix prefixes strip identically (the committed examples' shape)
+    posix_prefix = "/tmp/weighthound-examples-xyz/fixtures"
+    doc2 = {"generated_at": "x", "files": [{"path": posix_prefix + "/rce.pkl"}]}
+    out2 = make_examples.normalize_report_json(json.dumps(doc2), [(posix_prefix, "fixtures/")])
+    assert json.loads(out2)["files"][0]["path"] == "fixtures/rce.pkl"
+
+
 def test_manifest_lists_exactly_the_committed_reports():
     m = _manifest()
     listed = {e["report_json"] for e in m["benign"]} | {e["report_md"] for e in m["benign"]}

@@ -176,3 +176,22 @@ assertion → 35 (provenance comment), conftest regenerates
 unconditionally via `weighthound.demo.build_all` every session.
 Verified: `rm -rf tests/fixtures/generated` → 157 passed (also
 `LC_ALL=C PYTHONUTF8=0`). Register entry: STATE.md C4.
+
+## Postscript 2 — defects C4 + C5 (2026-12-30, both CI-found, fixed)
+
+- **C4:** mission 11's 4 stego fixtures changed the model-like fixture
+  count; `test_scan_over_fixture_dir` hardcoded 31. CI (fresh checkout)
+  failed ubuntu+windows 4/4; local passed only because conftest cached
+  the pre-stego fixture dir. Fixed: assertion → 35 + conftest
+  regenerates unconditionally every session.
+- **C5:** this mission's examples regen-diff test failed all 4 windows
+  legs — the normalizer stripped temp prefixes from raw JSON text keyed
+  on `os.sep`, but Windows stores backslashes JSON-escaped, so the
+  pattern never matched. Fixed: parse-first + separator-aware stripping
+  + dump_json-exact re-serialization; regression test simulates
+  Windows paths on any OS. Bonus: `--skip-benign` erasing the committed
+  MANIFEST's benign entries — now preserves them.
+
+Verified: 158 passed (fresh fixtures, both locales); all 20 detection
+reports byte-identical on regeneration; MANIFEST round-trip 0 diff.
+Register entries: STATE.md C4 + C5.

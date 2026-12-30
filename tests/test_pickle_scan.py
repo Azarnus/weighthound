@@ -166,8 +166,14 @@ def test_pickle_fixtures_are_platform_canonical(fx):
 
     # Windows-encoding round-trip, per stream (the documented _canon_pickle
     # contract; multi_stream.pkl is concatenated part-by-part in build_all,
-    # and its fixture bytes are asserted above).
-    inner = pickle.dumps(demo._Evil(), protocol=4)
+    # and its fixture bytes are asserted above). HOST-INDEPENDENT: the
+    # canonical baseline is derived THROUGH _canon_pickle (no-op on
+    # Linux, rewrite on Windows) — never assume the host's native
+    # encoding is the canonical one (W1 lesson, second round: the first
+    # draft compared against raw dumps output and failed on Windows).
+    inner = _canon_pickle(pickle.dumps(demo._Evil(), protocol=4))
+    assert b"\x8c\x05posix" in inner and b"\x8c\x02nt" not in inner
     assert _canon_pickle(_to_win_form(inner)) == inner
-    p2 = pickle.dumps({"weights": demo._Evil()}, protocol=2)
+    p2 = _canon_pickle(pickle.dumps({"weights": demo._Evil()}, protocol=2))
+    assert b"cposix\nsystem\n" in p2 and b"cnt\nsystem\n" not in p2
     assert _canon_pickle(_to_win_form(p2)) == p2

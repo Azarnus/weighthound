@@ -232,6 +232,16 @@ Windows-sim round-trips: rce / rce_proto2 / rce_nested /
   nested_pickle / multi_stream (part-by-part) — all OK
 ```
 
+**W1 second round (same evening):** the CI gate on `01fb599` showed
+the ORIGINAL failure gone on Windows (regen-diff passed — the fix
+works; 220 passed vs 219) but the NEW regression test itself failed:
+its Windows-encoding simulation compared against raw `pickle.dumps`
+output, which on Windows IS the nt form — the simulation must derive
+the canonical baseline THROUGH `_canon_pickle` (host-independent:
+no-op on Linux, rewrite on Windows). Fixed; lesson recorded: a
+cross-platform test must never assume the host's native encoding is
+the canonical one.
+
 ## Release runbook — tag target MOVED to `01fb599` (W1 fix)
 
 Preconditions: version 0.3.0; CHANGELOG dated; examples regenerated

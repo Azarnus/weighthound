@@ -398,15 +398,23 @@ this project starts here.
    (created, never executed), demo 21 picks, examples +3 pairs
    (injection/py_dropper/Modelfile_evil). Mission file:
    docs/handoffs/mission-14-tier2-python-template.md.
-   **NEXT: release v0.3.0 — READY, deferred to 2026-12-31.** Release
-   prep done (commit `119d1c7`: version 0.3.0, CHANGELOG dated,
-   examples regenerated; suite 221 passed both locales; `uv build`
-   verified locally). CI for `119d1c7` stalled queued 19:09-19:55 UTC
-   (Actions-side dispatch stall, not a workflow problem; `bf8772e`
-   completed fine). Owner decision: defer to tomorrow; all CI-gate
-   automations deleted, no background tasks. **Runbook: mission file
-   "Release runbook — 2026-12-31"** — check CI green, tag `119d1c7`,
-   push tag (trusted publishing), verify PyPI, upgrade tool, sync docs.
+   **NEXT: release v0.3.0 — tag target `01fb599`, CI gate pending.**
+   Release prep done (`119d1c7`: version 0.3.0, CHANGELOG dated,
+   examples regenerated; `uv build` verified locally). CI queue stalled
+   ~50 min (Actions-side dispatch stall), then completed: ubuntu 4/4 +
+   macos 3/4 green, **windows 4/4 FAILED → defect W1**: pickle fixtures
+   embed the build platform's os.system module ('posix'/'nt'), breaking
+   the examples regen-diff on Windows. W1 FIXED in `01fb599`
+   (`demo._canon_pickle` canonicalizes the module token; new
+   regression test enforces it on every host incl. a Windows-encoding
+   simulation). **Process failure recorded:** Windows was red on all 4
+   legs since mission 11 (`2f09a54`, `5082a38`, `bf8772e`) and those
+   CI checks missed the conclusions — lesson: assert CONCLUSIONS, never
+   just statuses. Suite: **222 passed** (both locales); examples regen
+   diff EMPTY on Linux (bytes unchanged). Runbook: mission file
+   "Release runbook" — gate on `01fb599` (assert conclusions; macos
+   cancelled legs need a green re-run), then tag → push → verify PyPI
+   → upgrade tool → sync docs.
 6. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 7. Later, by demand: SARIF output / GitHub Action for CI integration;

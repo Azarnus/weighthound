@@ -192,21 +192,64 @@ Owner decision (~21:00 local): defer the release to 2026-12-31; all
 scheduled CI-gate automations deleted (0 remaining); no background
 processes left running.
 
-## Release runbook — 2026-12-31 (single step)
+## Defect W1 (release blocker, found by the CI gate — fixed `01fb599`)
 
-Preconditions already true: version 0.3.0 in `pyproject.toml` +
-`__init__.py`; CHANGELOG `[0.3.0] — 2026-12-30`; examples regenerated
-with tool_version 0.3.0; suite 221 passed (both locales); local build
-verified; tree clean and pushed (`d23cc69` = HEAD of main).
+The gate check on `119d1c7` (2026-12-30 ~21:00 local) showed: ubuntu
+4/4 green, macos 3/4 green + py3.14 cancelled (runner capacity),
+**windows 4/4 FAILED**. Root cause: `pickle.dumps(os.system)` embeds
+the BUILD platform's module name — `posix` on Linux/Unix, `nt` on
+Windows — so the `nested_pickle`/`rce` fixture bytes (and their
+committed examples) differ per OS, and the examples regen-diff test
+(`test_examples.py`, mission 11) can never match on Windows.
 
-1. **CI gate** — check `119d1c7` check-runs (anonymous API works):
-   `curl -s https://api.github.com/repos/Azarnus/weighthound/commits/119d1c7/check-runs`
-   All 13 legs must be completed with success/skipped/neutral.
+**Process failure (recorded honestly):** Windows was red on ALL 4 legs
+since mission 11 — `2f09a54`, `5082a38`, `bf8772e` all completed with
+windows failures, and those missions' CI checks missed the conclusions
+(status was checked, conclusions were not). The v0.2.0-era claim
+"windows 4/4 green" was true for `4ca3f01` (pre-examples-test) but the
+streak silently broke with mission 11. Lesson: CI gates must assert
+CONCLUSIONS, never just statuses.
+
+Fix (`01fb599`): `demo._canon_pickle` rewrites the encoded module
+token to canonical `posix` (proto≥3: `\x8c\x02nt` → `\x8c\x05posix` +
+single-FRAME length repair; proto2 legacy GLOBAL operand
+`nt\nsystem\n` → `posix\nsystem\n`), applied per stream BEFORE any
+bytes-operand embedding (nested_pickle inner-first). Forged
+`__module__` is impossible — the pickler verifies object identity at
+dump time ("it's not the same object as posix.system", verified
+empirically). New regression test
+`test_pickle_fixtures_are_platform_canonical` enforces the contract on
+EVERY host: all 5 pickle fixtures disassemble cleanly (pickletools,
+never load), no `nt` tokens survive, and a Windows-encoding simulation
+(nt token + 3-byte-shorter FRAME) round-trips through `_canon_pickle`
+to byte-identical canonical bytes — proven on Linux:
+
+```
+222 passed in 2.85s        # 221 + W1 regression test
+222 passed in 2.82s        # LC_ALL=C PYTHONUTF8=0
+examples regen diff: EMPTY # Linux fixture bytes unchanged (no-op there)
+Windows-sim round-trips: rce / rce_proto2 / rce_nested /
+  nested_pickle / multi_stream (part-by-part) — all OK
+```
+
+## Release runbook — tag target MOVED to `01fb599` (W1 fix)
+
+Preconditions: version 0.3.0; CHANGELOG dated; examples regenerated
+(tool_version 0.3.0, byte-identical fixtures); suite **222 passed**
+(both locales); local `uv build` verified; W1 fixed + regression-
+tested; tree clean and pushed.
+
+1. **CI gate** — check `01fb599` check-runs (anonymous API works):
+   `curl -s https://api.github.com/repos/Azarnus/weighthound/commits/01fb599/check-runs`
+   All legs must be completed with success/skipped/neutral — assert
+   CONCLUSIONS (W1 lesson), including all 4 windows legs this time.
+   macOS py3.x cancelled-in-queue is a known capacity artifact —
+   re-run that leg (never tag on a cancelled macos leg without a
+   re-run going green).
    If still queued with no progress: owner re-runs the workflow from
-   the GitHub UI (Actions tab → run for `119d1c7` → Re-run jobs), or
-   cancels the redundant runs `4dcb3e3`/`d23cc69` first.
+   the GitHub UI (Actions tab → Re-run jobs).
 2. **Tag** (only if gate green):
-   `git tag -a v0.3.0 119d1c7 -m "weighthound v0.3.0: Tier 2 — Python lexical audit + template/prompt audit (54 checks)"`
+   `git tag -a v0.3.0 01fb599 -m "weighthound v0.3.0: Tier 2 — Python lexical audit + template/prompt audit (54 checks)"`
    `git push origin v0.3.0` → trusted publishing fires automatically.
 3. **Verify PyPI**: poll `https://pypi.org/pypi/weighthound/json`
    until `info.version == "0.3.0"` (may take a few minutes).

@@ -460,6 +460,26 @@ this project starts here.
      host-dependent by construction and tests must say so; and the
      annotation channel paid for itself on the first run it could
      actually publish. Suite: 140 passed (incl. `LC_ALL=C PYTHONUTF8=0`).
+   - **C4 (2026-12-30, found by CI on the `eeafd0b` run, fixed same
+     day):** mission 11 added 4 stego fixtures to the builder, but
+     `test_scan_over_fixture_dir` hardcodes `files_scanned == 31`
+     (model-like fixture count). CI (fresh checkout → fresh fixture
+     generation) failed ubuntu 4/4 + windows 4/4 + macos py3.11:
+     `assert 35 == 31`. **Why local said 157 passed:** conftest's
+     `fixtures_dir` only regenerated when `benign.gguf` was missing —
+     the local `tests/fixtures/generated/` predated the stego fixtures,
+     so the local suite silently tested the OLD set. Fix (both sides):
+     assertion 31 → 35 with a provenance comment, and conftest now
+     regenerates unconditionally every session via
+     `weighthound.demo.build_all` (deterministic, fast — the cache trap
+     is gone; the script-wrapper path stays covered by test_demo.py).
+     Lessons: a cached fixture dir is a testing lie — regenerate
+     unconditionally; hardcoded aggregate counts must carry provenance
+     comments so fixture-set changes know what to update. Verified:
+     `rm -rf tests/fixtures/generated` → **157 passed** (also under
+     `LC_ALL=C PYTHONUTF8=0`). (Register entry landed one commit
+     after the fix — the insertion anchor failed on the first attempt;
+     git history preserves both.)
 - **Decisions:** name = `weighthound`; Python stdlib-only runtime; docs in
   English (project may be published).
 - **Handoff history:** `docs/handoffs/` — one file per mission, never

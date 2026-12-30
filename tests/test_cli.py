@@ -39,12 +39,14 @@ def test_scan_over_fixture_dir(capsys, fixtures_dir, tmp_path):
     assert rc == 1
     assert os.path.exists(out_json)
     report = json.loads(open(out_json, encoding="utf-8").read())
-    # 41 model-like fixtures (not_a_model.txt and README.txt excluded;
-    # 31 through M07 + 4 stego (mission 11) + 6 carving (mission 12))
-    assert report["summary"]["files_scanned"] == 41
+    # 55 model-like fixtures (only not_a_model.txt excluded; 31 through M07
+    # + 4 stego (mission 11) + 6 carving (mission 12) + 14 text surfaces
+    # (mission 14: 8 .py + 3 .template + 2 Modelfile* + injection.gguf))
+    assert report["summary"]["files_scanned"] == 55
     assert report["summary"]["exit_code"] == 1
     fmts = {f["identity"]["format"] for f in report["files"]}
-    assert {"gguf", "pytorch-zip", "pickle", "safetensors", "hdf5"} <= fmts
+    assert {"gguf", "pytorch-zip", "pickle", "safetensors", "hdf5",
+            "python", "template"} <= fmts
     # the hostile template fixture must carry a HIGH finding
     hostile = next(f for f in report["files"] if f["path"].endswith("hostile_template.gguf"))
     assert any(

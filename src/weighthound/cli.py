@@ -22,13 +22,15 @@ from .findings import Finding, ScanResult, Severity, dump_json, exit_code_for, r
 from .identify import Identity, build_identity, collect_targets
 
 # Audit modules register here as they land (M02: gguf ✓, M03: pickle ✓ +
-# safetensors ✓, M05: onnx ✓ + hdf5 ✓). Signature:
-# (path: str, identity: Identity) -> list[Finding]
+# safetensors ✓, M05: onnx ✓ + hdf5 ✓, M14: python ✓ + template ✓).
+# Signature: (path: str, identity: Identity) -> list[Finding]
 from .gguf_audit import audit_gguf
 from .h5_audit import audit_h5
 from .onnx_audit import audit_onnx
 from .pickle_scan import audit_pickle
+from .py_audit import audit_python
 from .safetensors_audit import audit_safetensors
+from .template_audit import audit_template
 
 AUDITS: list[Callable[[str, Identity], list[Finding]]] = [
     audit_gguf,
@@ -36,6 +38,8 @@ AUDITS: list[Callable[[str, Identity], list[Finding]]] = [
     audit_safetensors,
     audit_onnx,
     audit_h5,
+    audit_python,
+    audit_template,
 ]
 
 

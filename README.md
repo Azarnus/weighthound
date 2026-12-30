@@ -27,6 +27,8 @@ you what is in the file before anything ever loads it.
 | **ONNX** | Protobuf wire-format walk of the ModelProto (stdlib parser, never executed): `ONNX-001` not a parseable protobuf / invalid UTF-8 strings · `ONNX-002` ir_version & opset-version sanity (pinned to onnx.proto) · `ONNX-003` truncated or over-long fields · `ONNX-004` string-field sweep (URL LOW / download-and-execute HIGH / base64 INFO) · `ONNX-005` unusual opset domains (INFO) · `ONNX-006` invisible-Unicode steganography |
 | **HDF5** | `HDF5-001` missing/truncated superblock · `HDF5-002` unknown superblock version · `HDF5-003` implausible offset/length sizes · `HDF5-004` end-of-file address sanity · `HDF5-005` root object header address sanity · `HDF5-006` printable-text sweep (URL LOW / download-and-execute HIGH / base64 INFO). Superblock layouts pinned to the HDF5 File Format Specification and cross-checked against real files. |
 | **zip / npy (MLX)** | Format detection and identification only — no audit module yet. MLX (Apple Silicon) weights ship as safetensors (deep-audited above) or `.npz`/`.npy` (identified only, until the npz-audit fast-follow lands). |
+| **Python `.py`** (trust_remote_code surface) | Token-level lexical audit via stdlib `tokenize` (a parser, never an executor): `PY-001` shell/exec primitives (`os.system`, `os.execv*`, `pty.spawn` — CRITICAL) · `PY-002` download-and-execute (network + exec sink — CRITICAL) · `PY-003` exec of decoded bytes (CRITICAL) · `PY-004` subprocess (HIGH) · `PY-005` dynamic code / sandbox-escape idioms (HIGH) · `PY-006` persistence-path writes (HIGH) · `PY-007` bare literal eval/exec (MEDIUM) · `PY-008` unparseable source (MEDIUM). Strings and comments never fire; benign torch-style modeling code stays clean. |
+| **Modelfile / `.template` / `.system`** | Prompt-instruction files: `TPL-001` prompt-injection idioms in template text ("ignore previous instructions", concealment, exfiltration — HIGH; also fires on GGUF chat templates) · `TPL-002` curl/wget/pipe-to-sh strings (HIGH) · `TPL-003` URL / base64 lures (MEDIUM) · `TPL-004` invisible-Unicode steganography (HIGH). Templates are never rendered — lexical sweeps only. |
 
 Exit codes (ClamAV-style): **0** clean · **1** findings at or above the
 fail threshold (MEDIUM) · **2** scan error.
@@ -85,15 +87,20 @@ representative subset, and prints what it catches:
 
 ```
 weighthound demo — synthetic fixtures: created, NEVER executed.
-generated 42 inert fixtures in a temp dir; scanning 16 representative ones:
+generated 56 inert fixtures in a temp dir; scanning 21 representative ones:
 
   benign.gguf                gguf          clean
   hostile_template.gguf      gguf          HIGH×2
   url_metadata.gguf          gguf          LOW×1
-  stego_bidi.gguf            gguf          HIGH×1 LOW×1
+  stego_bidi.gguf            gguf          HIGH×2 LOW×1
   stego_tags.gguf            gguf          HIGH×1
   tail_pe.gguf               gguf          HIGH×1
   tail_entropy.gguf          gguf          MEDIUM×1
+  benign_modeling.py         python        clean
+  py_dropper.py              python        CRITICAL×2 HIGH×1
+  py_persistence.py          python        HIGH×1
+  injection.gguf             gguf          HIGH×1
+  Modelfile_evil             template      HIGH×4 MEDIUM×1
   rce.pkl                    pickle        CRITICAL×1
   nested_pickle.bin          pytorch-zip   CRITICAL×1 LOW×1
   multi_stream.pkl           pickle        CRITICAL×1
@@ -149,7 +156,7 @@ weighthound scan-repo sshleifer/tiny-distilbert-base-cased-distilled-squad --lis
 weighthound scan-repo some-model --max-download-mb 500 --md report.md
 
 # why is a check flagged, and why that severity?
-weighthound explain                # catalog of all 42 checks
+weighthound explain                # catalog of all 54 checks
 weighthound explain GGUF-008       # full rationale for one check
 ```
 

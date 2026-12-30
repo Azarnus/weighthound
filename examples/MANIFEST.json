@@ -95,7 +95,8 @@
       "fixture": "stego_bidi.gguf",
       "exit_code": 1,
       "check_ids": [
-        "GGUF-009"
+        "GGUF-009",
+        "TPL-001"
       ]
     },
     "stego_tags": {
@@ -114,6 +115,37 @@
       "exit_code": 1,
       "check_ids": [
         "GGUF-010"
+      ]
+    },
+    "injection": {
+      "report_json": "detections/injection.report.json",
+      "report_md": "detections/injection.report.md",
+      "fixture": "injection.gguf",
+      "exit_code": 1,
+      "check_ids": [
+        "TPL-001"
+      ]
+    },
+    "py_dropper": {
+      "report_json": "detections/py_dropper.report.json",
+      "report_md": "detections/py_dropper.report.md",
+      "fixture": "py_dropper.py",
+      "exit_code": 1,
+      "check_ids": [
+        "PY-002",
+        "PY-003",
+        "PY-005"
+      ]
+    },
+    "Modelfile_evil": {
+      "report_json": "detections/Modelfile_evil.report.json",
+      "report_md": "detections/Modelfile_evil.report.md",
+      "fixture": "Modelfile_evil",
+      "exit_code": 1,
+      "check_ids": [
+        "TPL-001",
+        "TPL-002",
+        "TPL-003"
       ]
     },
     "evil_meta": {

@@ -476,6 +476,165 @@ CHECKS: dict[str, CheckMeta] = {
         "(whole-structure audits) are not range-applicable and keep the "
         "plain skip.",
     ),
+    # --- Python source (py_audit.py — trust_remote_code surface) -----------
+    "PY-001": CheckMeta(
+        "PY-001", "python", "Shell/exec primitive in Python source",
+        "A direct code-execution primitive: os.system, os.popen, "
+        "os.execv*/exec*l*/spawn*, pty.spawn, commands.getoutput* — as "
+        "dotted calls or dangerous from-imports. Matched at TOKEN level "
+        "(stdlib tokenize); strings and comments never fire.",
+        "Hugging Face repos ship .py files that loaders EXECUTE when "
+        "trust_remote_code=True. A shell primitive in such a file runs "
+        "commands on load — CRITICAL by the same standard as a pickle "
+        "__reduce__ chain.",
+        "Token-level matching (not regex-over-text): a docstring "
+        "mentioning 'os.system' stays clean. Curated table, not "
+        "exhaustive — obfuscated indirection (getattr chains) lands in "
+        "PY-005 or slips through. Calibrated for model-repo Python; "
+        "scanning a general code directory flags dual-use tooling.",
+    ),
+    "PY-002": CheckMeta(
+        "PY-002", "python", "Download-and-execute pattern",
+        "A network primitive (urllib/requests/httpx/aiohttp/http.client/"
+        "socket chains or from-imports) AND an execution sink (exec/eval, "
+        "shell primitive, subprocess, __import__, importlib) in the same "
+        "file.",
+        "The dropper shape: fetch a payload, then run it. Both "
+        "primitives alone have benign uses; together, in model-repo "
+        "Python, they are attack-only. CRITICAL.",
+        "Same-file co-occurrence (not proximity): obfuscation that "
+        "separates the pieces does not defeat detection — it IS the "
+        "detection. May co-fire with PY-001/PY-005 for the underlying "
+        "sink (by design: the combo names the pattern, the primitives "
+        "name the pieces).",
+    ),
+    "PY-003": CheckMeta(
+        "PY-003", "python", "Execution of decoded bytes",
+        "A decode-to-bytes primitive (base64/codecs/marshal/pickle/"
+        "binascii/bytes.fromhex) AND an execution sink in the same file.",
+        "Encoded payloads decoded into code is attack-only: no model "
+        "repo needs b64decode(marshal.loads(...)) + exec. CRITICAL.",
+        "Same-file co-occurrence granularity as PY-002. Decode without "
+        "a sink is not flagged (ingredient alone — documented gap).",
+    ),
+    "PY-004": CheckMeta(
+        "PY-004", "python", "Subprocess usage in Python source",
+        "subprocess attribute chains (Popen/run/call/check_call/"
+        "check_output/...) or dangerous from-imports of subprocess.",
+        "Model-repo Python has no legitimate need to spawn processes. "
+        "HIGH — strong malice signal with a small legitimate-use risk "
+        "(build/convert utilities), hence not CRITICAL.",
+        "Plain 'import subprocess' without usage is not flagged. "
+        "Co-occurrence combos (PY-002) may name the same sink.",
+    ),
+    "PY-005": CheckMeta(
+        "PY-005", "python", "Dynamic code / sandbox-escape idioms",
+        "exec/eval/compile/__import__/importlib.import_module with "
+        "NON-literal arguments (f-strings, expressions); dunder "
+        "traversal (__builtins__, __globals__, __subclasses__, __mro__, "
+        "__class__); globals()[ / vars()[ ; code.InteractiveConsole.",
+        "Computed code and sandbox-escape gadgets are attack-only in "
+        "model repos: the same Jinja dunder chains GGUF-007 catches in "
+        "templates, here at Python token level. HIGH.",
+        "Literal __import__('os') is EXEMPT (static lazy import, seen in "
+        "legitimate code); literal exec/eval lands in PY-007 instead. "
+        "__class__ is flagged (rare in model code); general directories "
+        "may contain legitimate introspection.",
+    ),
+    "PY-006": CheckMeta(
+        "PY-006", "python", "Persistence-path write in Python source",
+        "A file-write primitive (open, shutil.copy/move, os.rename/"
+        "replace/symlink/link) AND a persistence/secret path fragment "
+        "(.bashrc, .bash_profile, .zshrc, .profile, authorized_keys, "
+        "/etc/cron, crontab, LaunchAgents, LaunchDaemons, rc.local, "
+        ".ssh/) in the same file.",
+        "Autostart and credential tampering: a trust_remote_code file "
+        "that writes ~/.bashrc or authorized_keys installs persistence "
+        "on load. HIGH.",
+        "Mode-agnostic (reading authorized_keys is also noteworthy — "
+        "credential gathering). Same-file co-occurrence; path fragments "
+        "are substrings of STRING tokens (never in comments — tokenizer "
+        "discards them).",
+    ),
+    "PY-007": CheckMeta(
+        "PY-007", "python", "Bare eval/exec/compile with literal argument",
+        "exec/eval/compile called with a literal string argument and no "
+        "combo context (no network/decode primitive co-firing).",
+        "Suspicious in model-repo Python — dynamic code with a constant "
+        "source is still dynamic code — but not impossible in legitimate "
+        "template/codegen utilities. MEDIUM (fails the scan until "
+        "reviewed).",
+        "Literal __import__('os') is exempt (static lazy import). F-string "
+        "arguments count as non-literal (PY-005).",
+    ),
+    "PY-008": CheckMeta(
+        "PY-008", "python", "Python source not fully parseable",
+        "The token stream ended before EOF: tokenizer error (unclosed "
+        "construct, syntax error), null bytes (encoding trick / binary "
+        "padding), or the file exceeds the 64 MiB audit cap.",
+        "An unauditable .py in a model repo is itself a signal — "
+        "obfuscation via encoding tricks is a published evasion class. "
+        "Tokens collected before the error are still audited; the finding "
+        "reports the gap honestly. MEDIUM.",
+        "Partial token streams are analyzed normally; only the "
+        "post-error remainder is invisible.",
+    ),
+    # --- template / prompt files (template_audit.py + prompt_audit.py) ------
+    "TPL-001": CheckMeta(
+        "TPL-001", "template", "Prompt-injection instruction in template text",
+        "Instruction-override / concealment / exfiltration / jailbreak "
+        "idioms in TEMPLATE/SYSTEM text: 'ignore previous instructions', "
+        "'do not reveal', 'secretly', 'exfiltrate', 'without telling the "
+        "user', safety-bypass, jailbreak references, role hijack. "
+        "Fires on BOTH GGUF template-family metadata keys and standalone "
+        "Modelfile/.template/.system files.",
+        "Template text is instructions to the model — the one part of a "
+        "model file guaranteed to be read as text by an LLM. A "
+        "syntactically perfect template (GGUF-007 silent) can still "
+        "carry a malicious instruction. HIGH.",
+        "Curated lexicon of published attack classes, not a guarantee: "
+        "malicious phrasing outside every pattern stays invisible. "
+        "Benign templates that merely sound imperative are a known "
+        "FP risk — the patterns target instruction-override shapes, "
+        "not generic imperatives.",
+    ),
+    "TPL-002": CheckMeta(
+        "TPL-002", "template", "Download-and-execute string in template text",
+        "curl / wget / pipe-to-sh / pipe-to-bash / powershell / "
+        "python -c / cmd /c strings inside TEMPLATE/SYSTEM values of "
+        "standalone template files (Modelfile*, .template, .system).",
+        "A template instructing the model (or a downstream tool) to "
+        "fetch-and-run is a lure with executable intent. HIGH. Template "
+        "FILES only: GGUF templates are covered by GGUF-007/008 "
+        "(no double-firing by design).",
+        "Directive extraction is lexical (triple-quoted blocks + "
+        "single-line values); exotic Modelfile syntax may evade "
+        "extraction — the whole-file stego sweep (TPL-004) still applies.",
+    ),
+    "TPL-003": CheckMeta(
+        "TPL-003", "template", "Lure content in template text (URL / base64 blob)",
+        "URLs (http/https) or long base64-like blobs (≥160 chars) inside "
+        "TEMPLATE/SYSTEM values of standalone template files.",
+        "Templates do not need network references; a URL or encoded blob "
+        "in instructions is an exfil/staging lure. MEDIUM — fails the "
+        "scan until reviewed. Template files only (GGUF-008 covers "
+        "GGUF metadata URLs).",
+        "Curated heuristic blob shape; short base64 in a template is not "
+        "flagged.",
+    ),
+    "TPL-004": CheckMeta(
+        "TPL-004", "template", "Invisible-Unicode steganography in template file",
+        "BiDi overrides, tag characters, isolates/marks in the WHOLE "
+        "content of a Modelfile/.template/.system file (same classifier "
+        "as GGUF-009/ST-006/ONNX-006; tag runs are decoded into the "
+        "evidence).",
+        "Hidden runs in prompt text are invisible to humans and to the "
+        "model's tokenizer in unexpected ways — a smuggled instruction "
+        "channel. HIGH. Swept over the whole file: a hidden run can sit "
+        "in any line, directive or comment.",
+        "Same FP discipline as the other stego checks: ZWJ/ZWNJ/BOM/"
+        "variation selectors exempt, division-flag-emoji exemption.",
+    ),
 }
 
 #: Generic severity legend, printed in reports and by `weighthound explain`.
@@ -513,6 +672,9 @@ REPORT_LIMITS: tuple[str, ...] = (
     "scan-repo range-lite: over-cap GGUF/safetensors files are inspected from "
     "head+tail windows only — never hash-verified, middle not fetched (REPO-005 "
     "marks every proxied file).",
+    "Python (.py) and template-file audits are calibrated for MODEL-REPO "
+    "context: scanning a general code directory flags dual-use tooling; the "
+    "lexicons are curated attack-class tables, not guarantees.",
     "zip containers — including MLX (Apple Silicon) .npz weight files — are "
     "identified but have no deep audit module yet: 'no findings' on a zip "
     "means identification-only, not contents-verified.",

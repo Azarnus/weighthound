@@ -1,0 +1,102 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 2
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/py_dropper.py",
+      "identity": {
+        "path": "fixtures/py_dropper.py",
+        "size_bytes": 264,
+        "format": "python",
+        "detail": "Python source (trust_remote_code execution surface)",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "2222224669787475"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "PY-002",
+          "severity": "CRITICAL",
+          "title": "download-and-execute pattern (network + execution sink)",
+          "detail": "network primitive(s) urllib.request.urlopen AND execution sink(s) exec in the same file — the dropper shape: fetch, then run",
+          "file": "fixtures/py_dropper.py",
+          "evidence": {
+            "network": [
+              {
+                "match": "urllib.request.urlopen",
+                "line": 9
+              }
+            ],
+            "sinks": [
+              {
+                "match": "exec",
+                "line": 11
+              }
+            ]
+          },
+          "severity_value": 4
+        },
+        {
+          "check_id": "PY-003",
+          "severity": "CRITICAL",
+          "title": "execution of decoded bytes (decode + exec sink)",
+          "detail": "decode primitive(s) base64.b64decode AND execution sink(s) exec — encoded payloads decoded into code is attack-only",
+          "file": "fixtures/py_dropper.py",
+          "evidence": {
+            "decode": [
+              {
+                "match": "base64.b64decode",
+                "line": 10
+              }
+            ],
+            "sinks": [
+              {
+                "match": "exec",
+                "line": 11
+              }
+            ]
+          },
+          "severity_value": 4
+        },
+        {
+          "check_id": "PY-005",
+          "severity": "HIGH",
+          "title": "dynamic code / sandbox-escape idioms",
+          "detail": "non-literal exec/eval/compile/import, dunder traversal, or dynamic-attribute indexing — computed code and sandbox-escape gadgets are attack-only in model repos",
+          "file": "fixtures/py_dropper.py",
+          "evidence": {
+            "matches": [
+              {
+                "match": "exec",
+                "line": 11
+              }
+            ],
+            "count": 1
+          },
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

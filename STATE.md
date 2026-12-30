@@ -20,14 +20,12 @@ this project starts here.
   both fixed same day; see register); macos runner capacity remains
   the only open variable (full evidence + owner closure decision:
   Next item 1(b); py3.11 first-green 2026-12-30, run 52614307732).
-- **Missions 11+12+13 (2026-12-30, COMPLETE):** `weighthound demo`
-  subcommand + invisible-Unicode steganography check (GGUF-009 /
-  ST-006 / ONNX-006) + `examples/` (byte-for-byte regen-diff test) +
-  leftover-bytes carving + entropy (GGUF-010 / ST-007; real-file
-  validated read-only) + Range-lite scan-repo (REPO-005; sparse
-  head+tail proxy, live-verified against a real 2.2 GiB HF GGUF).
-  Registry: **42 checks**. Suite: **185 passed**. See Next items
-  2+3+4 + the three mission files.
+- **Missions 11–14 (2026-12-30, COMPLETE):** `weighthound demo` +
+  invisible-Unicode stego (GGUF-009/ST-006/ONNX-006) + `examples/` +
+  leftover-bytes carving + entropy (GGUF-010/ST-007) + Range-lite
+  scan-repo (REPO-005) + Tier 2: Python lexical audit (PY-001..008) +
+  template/prompt audit (TPL-001..004). Registry: **54 checks**.
+  Suite: **221 passed**. See Next items 2–5 + the four mission files.
 - **Tests:** see "Done" section — count only what pytest actually printed.
 - **Core law:** never load/execute a model; static inspection only.
 
@@ -384,9 +382,26 @@ this project starts here.
    regenerated for the new REPORT_LIMITS bullet. Mission file:
    docs/handoffs/mission-13-range-lite.md. Next v0.3.0 item: Tier 2
    (.py lexical audit + Ollama template audit).
-5. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
+5. **Mission 14 record (2026-12-30): Tier 2 DONE — Python lexical
+   audit + template/prompt audit. v0.3.0 roadmap complete.**
+   PY-001..008 (`py_audit.py`): token-level .py audit via stdlib
+   `tokenize` (never an executor) — shell/exec primitives +
+   download-and-execute + exec-of-decoded-bytes (CRITICAL), subprocess +
+   dynamic code/sandbox-escape + persistence writes (HIGH), literal
+   eval/exec + unparseable source (MEDIUM). FP discipline tested:
+   strings/comments never fire; plain imports + literal `__import__`
+   exempt; benign torch-style modeling file CLEAN. TPL-001..004
+   (`template_audit.py` + `prompt_audit.py`): Modelfile/.template/.system
+   — injection lexicon (fires on GGUF chat templates too), curl|sh
+   strings, URL/base64 lures, whole-file Unicode stego. Registry 42 →
+   54. Suite: **221 passed** (36 new; both locales). 14 new fixtures
+   (created, never executed), demo 21 picks, examples +3 pairs
+   (injection/py_dropper/Modelfile_evil). Mission file:
+   docs/handoffs/mission-14-tier2-python-template.md.
+   **NEXT: release v0.3.0** (owner: "Attack Tier 2 then release!").
+6. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
-6. Later, by demand: SARIF output / GitHub Action for CI integration;
+7. Later, by demand: SARIF output / GitHub Action for CI integration;
    small user-defined rules engine. Deliberately avoided for now: GUI,
    standalone binaries, behavioral probing (separate sandboxed project +
    explicit owner sign-off would be required).

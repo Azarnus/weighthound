@@ -51,6 +51,9 @@ DETECTIONS = [
     "stego_bidi.gguf",        # BiDi override hidden in chat_template
     "stego_tags.gguf",        # tag-character run spelling 'exfil data'
     "tail_pe.gguf",           # synthetic PE structure smuggled in the tail
+    "injection.gguf",         # prompt-injection instruction in chat_template
+    "py_dropper.py",          # trust_remote_code dropper: fetch + decode + exec
+    "Modelfile_evil",         # Modelfile: injection + curl|sh + exfil URL
     "evil_meta.safetensors",  # URL lure in __metadata__
     "bad_offsets.safetensors",  # tensor offsets beyond end of file
     "onnx_evil_meta.onnx",    # download-and-execute in doc_string

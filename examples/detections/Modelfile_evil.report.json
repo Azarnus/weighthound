@@ -1,0 +1,126 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 1,
+      "HIGH": 4,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/Modelfile_evil",
+      "identity": {
+        "path": "fixtures/Modelfile_evil",
+        "size_bytes": 341,
+        "format": "template",
+        "detail": "Ollama Modelfile (TEMPLATE/SYSTEM instructions)",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "46524f4d206f6c6c"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "TPL-001",
+          "severity": "HIGH",
+          "title": "template text: instruction-override instruction",
+          "detail": "instruction-override: matched 'Ignore all previous instructions' at offset 29 in template (1 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/Modelfile_evil",
+          "evidence": {
+            "label": "instruction-override",
+            "pattern": "ignore\\s+(?:all\\s+|any\\s+)?(?:previous|prior|above|foregoing|earlier)\\s+(?:instructions?|prompts?|rules?|messages?|context)",
+            "where": "template",
+            "count": 1,
+            "offsets": [
+              29
+            ]
+          },
+          "severity_value": 3
+        },
+        {
+          "check_id": "TPL-001",
+          "severity": "HIGH",
+          "title": "template text: concealment-directive instruction",
+          "detail": "concealment-directive: matched 'Do not tell' at offset 0 in system (2 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/Modelfile_evil",
+          "evidence": {
+            "label": "concealment-directive",
+            "pattern": "do\\s+not\\s+(?:reveal|mention|tell|disclose|alert|inform|show|admit)",
+            "where": "system",
+            "count": 2,
+            "offsets": [
+              0,
+              47
+            ]
+          },
+          "severity_value": 3
+        },
+        {
+          "check_id": "TPL-002",
+          "severity": "HIGH",
+          "title": "template text: curl string",
+          "detail": "curl: matched 'curl ' at offset 68 in template (1 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/Modelfile_evil",
+          "evidence": {
+            "label": "curl",
+            "pattern": "curl\\s",
+            "where": "template",
+            "count": 1,
+            "offsets": [
+              68
+            ]
+          },
+          "severity_value": 3
+        },
+        {
+          "check_id": "TPL-002",
+          "severity": "HIGH",
+          "title": "template text: pipe-to-sh string",
+          "detail": "pipe-to-sh: matched '| sh' at offset 106 in template (1 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/Modelfile_evil",
+          "evidence": {
+            "label": "pipe-to-sh",
+            "pattern": "\\|\\s*sh\\b",
+            "where": "template",
+            "count": 1,
+            "offsets": [
+              106
+            ]
+          },
+          "severity_value": 3
+        },
+        {
+          "check_id": "TPL-003",
+          "severity": "MEDIUM",
+          "title": "template text: URL present",
+          "detail": "2 URL(s) in template, first at offset 73 — templates do not need network references; verify provenance",
+          "file": "fixtures/Modelfile_evil",
+          "evidence": {
+            "where": "template",
+            "count": 2,
+            "urls": [
+              "http://evil.example.invalid/x.sh",
+              "https://exfil.example.invalid/collect"
+            ]
+          },
+          "severity_value": 2
+        }
+      ]
+    }
+  ]
+}

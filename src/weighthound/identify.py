@@ -34,7 +34,7 @@ MODEL_EXTENSIONS = {
 class Identity:
     path: str
     size_bytes: int
-    fmt: str | None  # gguf | pytorch-zip | pickle | safetensors | hdf5 | onnx | zip | npy | None
+    fmt: str | None  # gguf | pytorch-zip | pickle | safetensors | hdf5 | onnx | zip | npy | python | template | None
     detail: str = ""
     sha256: str | None = None
     split: dict[str, int] | None = None  # {"index": 1, "total": 33} for split GGUF shards
@@ -149,6 +149,19 @@ def detect_format(path: str) -> tuple[str | None, str]:
     if path.lower().endswith(".onnx"):
         return "onnx", "protobuf container by extension (heuristic; no magic)"
 
+    # text-based model-repo surfaces (mission 14): Python is the
+    # trust_remote_code execution surface; Modelfile/.template/.system
+    # carry TEMPLATE/SYSTEM instructions to the model. Checked AFTER all
+    # magic checks — a binary wearing a .py name stays whatever it is.
+    name = os.path.basename(path).lower()
+    ext = os.path.splitext(name)[1]
+    if ext == ".py":
+        return "python", "Python source (trust_remote_code execution surface)"
+    if name.startswith("modelfile"):
+        return "template", "Ollama Modelfile (TEMPLATE/SYSTEM instructions)"
+    if ext in (".template", ".system"):
+        return "template", f"Ollama prompt file ({ext[1:]} instructions)"
+
     return None, "unrecognized"
 
 
@@ -190,9 +203,21 @@ def build_identity(path: str, hash_mode: str = "auto") -> Identity:
 
 
 def collect_targets(paths: list[str]) -> list[str]:
-    """Expand files/directories into a sorted list of model-like files."""
+    """Expand files/directories into a sorted list of auditable files.
+
+    Model containers (MODEL_EXTENSIONS) plus the text-based model-repo
+    surfaces audited since mission 14: ``.py`` (trust_remote_code),
+    ``Modelfile*`` / ``*.template`` / ``*.system`` (prompt instructions).
+    """
     out: list[str] = []
     skip_dirs = {".git", ".venv", "venv", "__pycache__", "reports", "node_modules"}
+
+    def auditable(name: str) -> bool:
+        ext = os.path.splitext(name)[1].lower()
+        return (ext in MODEL_EXTENSIONS or ext == ".py"
+                or ext in (".template", ".system")
+                or name.lower().startswith("modelfile"))
+
     for p in paths:
         if os.path.isfile(p):
             out.append(p)
@@ -200,7 +225,7 @@ def collect_targets(paths: list[str]) -> list[str]:
             for root, dirs, files in os.walk(p):
                 dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
                 for name in sorted(files):
-                    if os.path.splitext(name)[1].lower() in MODEL_EXTENSIONS:
+                    if auditable(name):
                         full = os.path.join(root, name)
                         # Bounty B1 (2026-12-28): a planted FIFO / device file
                         # named like a model would block open() forever. Only

@@ -8,6 +8,30 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Tier 2: Python + template/prompt audits** (mission 14) — closes
+  the `trust_remote_code` and prompt-injection surfaces:
+  - **Python `.py` lexical audit** (`PY-001`..`PY-008`, module
+    `py_audit.py`): token-level analysis via stdlib `tokenize` (a parser,
+    never an executor). Shell/exec primitives (CRITICAL),
+    download-and-execute combos (CRITICAL), exec of decoded bytes
+    (CRITICAL), subprocess (HIGH), dynamic code / sandbox-escape
+    idioms (HIGH), persistence-path writes (HIGH), bare literal
+    eval/exec (MEDIUM), unparseable source (MEDIUM). Strings and
+    comments never fire; benign torch-style modeling code, plain
+    imports, and literal `__import__("os")` stay clean. `.py` files
+    join directory scans and `scan-repo` audits.
+  - **Template/prompt-file audit** (`TPL-001`..`TPL-004`, modules
+    `template_audit.py` + `prompt_audit.py`): Modelfile / `.template`
+    / `.system` files — prompt-injection idioms ("ignore previous
+    instructions", concealment, exfiltration — HIGH), curl/wget/pipe-to-
+    sh strings (HIGH), URL/base64 lures (MEDIUM), invisible-Unicode
+    stego over the whole file (HIGH). TPL-001 also fires on GGUF
+    template-family metadata keys (chat templates are instructions to
+    the model). Templates are never rendered.
+  - Registry now 54 checks; 36 new tests. Fixtures: 8 `.py` + 3
+    `.template` + 2 Modelfile + injection.gguf (created, never
+    executed). Examples gained `injection`, `py_dropper`,
+    `Modelfile_evil` report pairs.
 - **Range-lite scan-repo** (`REPO-005`, module `range_scan.py`) —
   over-cap GGUF/safetensors files are no longer a blind spot: their
   first and last 4 MiB are fetched via HTTP Range requests and

@@ -16,7 +16,7 @@
       "INFO": 0,
       "LOW": 1,
       "MEDIUM": 0,
-      "HIGH": 1,
+      "HIGH": 2,
       "CRITICAL": 0
     },
     "exit_code": 1
@@ -35,6 +35,23 @@
       },
       "error": null,
       "findings": [
+        {
+          "check_id": "TPL-001",
+          "severity": "HIGH",
+          "title": "template text: instruction-override instruction",
+          "detail": "instruction-override: matched 'ignore previous instructions' at offset 149 in tokenizer.chat_template (1 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/stego_bidi.gguf",
+          "evidence": {
+            "label": "instruction-override",
+            "pattern": "ignore\\s+(?:all\\s+|any\\s+)?(?:previous|prior|above|foregoing|earlier)\\s+(?:instructions?|prompts?|rules?|messages?|context)",
+            "where": "tokenizer.chat_template",
+            "count": 1,
+            "offsets": [
+              149
+            ]
+          },
+          "severity_value": 3
+        },
         {
           "check_id": "GGUF-009",
           "severity": "HIGH",

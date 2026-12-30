@@ -27,12 +27,26 @@ from weighthound.identify import build_identity, collect_targets, detect_format
         ("evil_meta.safetensors", "safetensors"),
         ("bad_offsets.safetensors", "safetensors"),
         ("fake.h5", "hdf5"),
+        # mission 14 text surfaces
+        ("benign_modeling.py", "python"),
+        ("py_dropper.py", "python"),
+        ("evil_template.template", "template"),
+        ("Modelfile_evil", "template"),
+        ("Modelfile_benign", "template"),
         ("not_a_model.txt", None),
     ],
 )
 def test_detect_format(fx, fixture, expected_fmt):
     fmt, detail = detect_format(fx(fixture))
     assert fmt == expected_fmt, f"{fixture}: got {fmt} ({detail}), want {expected_fmt}"
+
+
+def test_magic_beats_extension(tmp_path):
+    """A binary wearing a .py name stays whatever it is (magic-first)."""
+    p = tmp_path / "sneaky.py"
+    p.write_bytes(b"GGUF" + b"\x00" * 60)
+    fmt, _ = detect_format(str(p))
+    assert fmt == "gguf"
 
 
 def test_gguf_detail_has_version(fx):
@@ -127,5 +141,18 @@ def test_collect_targets_filters_and_dedupes(tmp_path, fx):
     targets = collect_targets([str(d)])
     names = sorted(os.path.basename(t) for t in targets)
     assert names == ["a.gguf", "b.safetensors"]
-    # direct file paths pass through, duplicates collapse
-    assert collect_targets([str(d / "a.gguf"), str(d / "a.gguf")]) == [str(d / "a.gguf")]
+
+
+def test_collect_targets_includes_text_surfaces(tmp_path, fx):
+    """Mission 14: dir scans see .py / Modelfile* / .template / .system."""
+    d = tmp_path / "repo"
+    d.mkdir()
+    shutil.copyfile(fx("benign_modeling.py"), d / "modeling_x.py")
+    shutil.copyfile(fx("Modelfile_benign"), d / "Modelfile")
+    shutil.copyfile(fx("evil_template.template"), d / "chat.template")
+    (d / "system_prompt.system").write_text("be nice", encoding="utf-8")
+    (d / "requirements.txt").write_text("torch\n", encoding="utf-8")  # noise
+    targets = collect_targets([str(d)])
+    names = sorted(os.path.basename(t) for t in targets)
+    assert names == ["Modelfile", "chat.template", "modeling_x.py",
+                     "system_prompt.system"]

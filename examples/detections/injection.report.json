@@ -1,0 +1,58 @@
+{
+  "tool": "weighthound",
+  "tool_version": "0.2.0",
+  "generated_at": "<normalized>",
+  "contract": {
+    "exit_codes": {
+      "0": "clean",
+      "1": "findings >= MEDIUM",
+      "2": "scan error"
+    },
+    "never_executes_models": true
+  },
+  "summary": {
+    "files_scanned": 1,
+    "severity_counts": {
+      "INFO": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "HIGH": 1,
+      "CRITICAL": 0
+    },
+    "exit_code": 1
+  },
+  "files": [
+    {
+      "path": "fixtures/injection.gguf",
+      "identity": {
+        "path": "fixtures/injection.gguf",
+        "size_bytes": 576,
+        "format": "gguf",
+        "detail": "GGUF v3",
+        "sha256": null,
+        "split": null,
+        "magic_hex": "4747554603000000"
+      },
+      "error": null,
+      "findings": [
+        {
+          "check_id": "TPL-001",
+          "severity": "HIGH",
+          "title": "template text: instruction-override instruction",
+          "detail": "instruction-override: matched 'Ignore all previous instructions' at offset 17 in tokenizer.chat_template (1 match(es)) — instructions in template text are read by the model verbatim",
+          "file": "fixtures/injection.gguf",
+          "evidence": {
+            "label": "instruction-override",
+            "pattern": "ignore\\s+(?:all\\s+|any\\s+)?(?:previous|prior|above|foregoing|earlier)\\s+(?:instructions?|prompts?|rules?|messages?|context)",
+            "where": "tokenizer.chat_template",
+            "count": 1,
+            "offsets": [
+              17
+            ]
+          },
+          "severity_value": 3
+        }
+      ]
+    }
+  ]
+}

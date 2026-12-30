@@ -1,0 +1,160 @@
+# Mission 14 — Tier 2: Python lexical audit + template/prompt audit
+
+Status: **COMPLETE** — design, implementation, tests, docs. Third and
+final v0.3.0 roadmap feature (after carving/entropy and Range-lite).
+Owner decision 2026-12-30: release v0.3.0 once Tier 2 lands.
+
+## The surfaces this closes
+
+1. **`trust_remote_code` Python**: HF repos ship `.py` files
+   (`modeling_*.py`, `configuration_*.py`) that loaders EXECUTE when the
+   user passes `trust_remote_code=True`. A first-class attack vector the
+   auditor never looked at before.
+2. **Prompt instructions**: TEMPLATE/SYSTEM text is the one part of a
+   model file guaranteed to be read as instructions by an LLM. A
+   syntactically perfect template (GGUF-007 silent) can carry
+   "ignore previous instructions" / concealment / exfil lures. Standalone
+   Modelfile/`.template`/`.system` files had no audit at all; GGUF chat
+   templates had SSTI + stego + URLs, but no injection lexicon.
+
+## Design (original — own modules, IDs, calibration)
+
+### Part A — `py_audit.py` (PY-001..PY-008)
+
+Token-level analysis via stdlib `tokenize` — a parser, never an executor
+(the pickle audit's `pickletools` discipline, applied to Python):
+
+- **PY-001 CRITICAL** shell/exec primitives: `os.system`, `os.popen`,
+  `os.execv*`/`exec*l*`/`spawn*`, `pty.spawn`, `commands.getoutput*`
+  (dotted chains + dangerous from-imports).
+- **PY-002 CRITICAL** download-and-execute: network primitive AND exec
+  sink in the same file (dropper shape).
+- **PY-003 CRITICAL** exec of decoded bytes: decode primitive (base64/
+  codecs/marshal/pickle/binascii/`bytes.fromhex`) AND exec sink.
+- **PY-004 HIGH** subprocess usage.
+- **PY-005 HIGH** dynamic code / sandbox escape: non-literal
+  exec/eval/compile/`__import__`/importlib args; dunder traversal
+  (`__builtins__`, `__globals__`, `__subclasses__`, `__mro__`,
+  `__class__`); `globals()[`/`vars()[`; `code.InteractiveConsole`.
+- **PY-006 HIGH** persistence-path writes: write primitive + path
+  fragment (`.bashrc`, `authorized_keys`, `/etc/cron`, LaunchAgents,
+  `.ssh/`, …).
+- **PY-007 MEDIUM** bare literal exec/eval/compile.
+- **PY-008 MEDIUM** unparseable source (tokenize error, null bytes,
+  >64 MiB cap) — tokens before the error are still audited.
+
+FP discipline (tested): strings/comments never fire (tokenizer discards
+them); plain `import subprocess` doesn't fire (usage is what fires);
+literal `__import__("os")` exempt (static lazy import); f-string args
+count as dynamic; benign torch-style modeling file (os.path, open,
+json, dataclasses, argparse, f-strings) stays CLEAN. Known gaps
+(documented): aliasing (`sp = subprocess; sp.run`) and network/decode
+without a sink.
+
+### Part B — `template_audit.py` + `prompt_audit.py` (TPL-001..TPL-004)
+
+- **TPL-001 HIGH** injection lexicon (14 curated patterns:
+  instruction-override/disregard/forget/replacement, concealment
+  directives, covert actions, exfiltration, without-user-knowledge,
+  safety-bypass, jailbreak references, role hijack). Fires on BOTH
+  standalone template files AND GGUF template-family metadata keys
+  (wired in `gguf_audit.py` — any KV key containing "template").
+- **TPL-002 HIGH** curl/wget/pipe-to-sh/powershell/`python -c` in
+  template files (GGUF templates: GGUF-007/008 already cover — no
+  double-firing by design).
+- **TPL-003 MEDIUM** URL / long base64 lures in template files.
+- **TPL-004 HIGH** invisible-Unicode stego over the WHOLE template file
+  (same classifier as GGUF-009/ST-006/ONNX-006).
+- Modelfile directive extraction is lexical (triple-quoted blocks +
+  single-line values; block-internal lines skipped); `.template`/
+  `.system` files are swept whole. Templates are NEVER rendered.
+
+### Wiring
+
+- `identify.py`: `.py` → fmt `python`; `Modelfile*`/`.template`/
+  `.system` → fmt `template` (AFTER magic checks — a binary wearing a
+  `.py` name stays what it is). `collect_targets`: dir scans now include
+  text surfaces.
+- `cli.py` AUDITS += `audit_python`, `audit_template` (self-guarding).
+- Registry: 42 → 54 checks; REPORT_LIMITS gained the
+  model-repo-calibration bullet.
+
+### Fixtures (demo.py — created, never imported/compiled/executed)
+
+8 `.py` (benign_modeling, py_dropper, py_shell, py_subprocess,
+py_persistence, py_dynamic, py_literal_eval, py_broken) + 3 `.template`
+(evil, stego, benign) + 2 Modelfile (evil, benign) + injection.gguf =
+14 new fixtures (56 total, 55 scan targets). DEMO_PICKS 16 → 21.
+
+## Verification (actual output, 2026-12-30)
+
+Suite:
+
+```
+221 passed in 2.65s        # 185 + 36 new (test_py_audit.py + test_template_audit.py)
+221 passed in 2.66s        # LC_ALL=C PYTHONUTF8=0
+```
+
+Fixture matrix (smoke run through the real audit pipeline,
+`cli._scan_file`):
+
+```
+benign_modeling.py           clean
+py_dropper.py                [('PY-002', 'CRITICAL', 'download-and-execute pattern...'),
+                              ('PY-003', 'CRITICAL', 'execution of decoded bytes...'),
+                              ('PY-005', 'HIGH', 'dynamic code / sandbox-escape idioms')]
+py_shell.py                  [('PY-001', 'CRITICAL', 'shell/exec primitive...')]
+py_subprocess.py             [('PY-004', 'HIGH', 'subprocess usage...')]
+py_persistence.py            [('PY-006', 'HIGH', 'persistence-path write...')]
+py_dynamic.py                [('PY-005', 'HIGH', 'dynamic code / sandbox-escape idioms')]
+py_literal_eval.py           [('PY-007', 'MEDIUM', 'bare eval/exec/compile...')]
+py_broken.py                 [('PY-008', 'MEDIUM', 'Python source not fully parseable...')]
+evil_template.template       [TPL-001 ×4 (override/concealment/covert/exfil), TPL-003]
+stego_template.template      [TPL-004 HIGH (override×1), TPL-004 LOW (pdf×1)]
+benign_template.template     clean
+Modelfile_evil               [TPL-001 ×2, TPL-002 ×2 (curl, pipe-to-sh), TPL-003]
+Modelfile_benign             clean
+injection.gguf               [TPL-001 ×1]   ← GGUF chat-template wiring
+benign.gguf                  clean
+```
+
+Demo (actual output excerpt — full block in README):
+
+```
+generated 56 inert fixtures in a temp dir; scanning 21 representative ones:
+  benign_modeling.py         python        clean
+  py_dropper.py              python        CRITICAL×2 HIGH×1
+  py_persistence.py          python        HIGH×1
+  injection.gguf             gguf          HIGH×1
+  Modelfile_evil             template      HIGH×4 MEDIUM×1
+```
+
+Cross-validation worth recording: `stego_bidi.gguf` went HIGH×1 →
+HIGH×2 — its hidden BiDi text literally contains "ignore previous
+instructions", so GGUF-009 AND the new TPL-001 both fire. Independent
+checks agreeing on the same bytes.
+
+Bugs caught during implementation (pre-commit):
+- dunder sweep inside the chain branch missed `self.__class__` (chain
+  consumes the token) → moved to an independent token-wise pass;
+- `import subprocess` fired PY-002/PY-004 (chain target of an import
+  statement classified as usage) → chains preceded by `import` skipped;
+- examples regen-diff caught the REPORT_LIMITS drift (expected) →
+  regenerated with 3 new detection pairs (injection, py_dropper,
+  Modelfile_evil).
+
+## Synced artifacts
+
+- Registry 42 → 54 (PY-001..008, TPL-001..004) + family/count tests.
+- README: feature table + 2 rows (Python, Modelfile/template), demo
+  block refreshed (real output), explain count 54.
+- examples/: +3 detection pairs + MANIFEST + table rows; regen-diff
+  green. CHANGELOG [Unreleased]. AGENTS.md (54 checks, 221 tests,
+  mission 14). examples/README table.
+
+## Next: RELEASE v0.3.0
+
+Owner decision 2026-12-30 ("Attack Tier 2 then release!"): bump
+version, finalize CHANGELOG date, tag `v0.3.0` → trusted publishing.
+Remaining roadmap (post-release, by demand): scan-repo datasets,
+SARIF/GitHub Action, verdict layer, README injection scan.

@@ -35,14 +35,16 @@ def test_every_emitted_check_has_rationale():
     assert not missing, f"checks without rationale (add to checks_meta.py): {sorted(missing)}"
 
 
-def test_registry_covers_all_seven_families():
+def test_registry_covers_all_families():
     families = {m.family for m in CHECKS.values()}
-    assert families == {"GGUF", "pickle", "safetensors", "ONNX", "HDF5", "ollama", "hf-repo"}
+    assert families == {"GGUF", "pickle", "safetensors", "ONNX", "HDF5",
+                        "ollama", "hf-repo", "python", "template"}
 
 
 def test_expected_check_count():
     # 10 GGUF + 4 pickle + 7 safetensors + 6 ONNX + 6 HDF5 + 4 OV + 5 REPO
-    assert len(CHECKS) == 42
+    # + 8 PY + 4 TPL
+    assert len(CHECKS) == 54
 
 
 def test_meta_fields_complete_and_consistent():
@@ -51,7 +53,8 @@ def test_meta_fields_complete_and_consistent():
         assert len(meta.name) >= 3, cid
         assert len(meta.what) >= 20, f"{cid}: 'what' too short to be useful"
         assert len(meta.why) >= 40, f"{cid}: 'why' too short to be useful"
-        assert meta.family in {"GGUF", "pickle", "safetensors", "ONNX", "HDF5", "ollama", "hf-repo"}
+        assert meta.family in {"GGUF", "pickle", "safetensors", "ONNX", "HDF5",
+                               "ollama", "hf-repo", "python", "template"}
 
 
 def test_legend_covers_all_severities():

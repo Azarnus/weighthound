@@ -20,6 +20,7 @@ from .findings import Finding, Severity
 from .gguf_parser import GgufFile, GgufParseError, parse_gguf
 from .carving import audit_carving
 from .unicode_stego import scan_stego
+from .prompt_audit import scan_injection
 
 # --- Jinja2 SSTI / template-as-code patterns (static string scan only;
 # --- templates are NEVER rendered, by anyone, ever)
@@ -258,6 +259,19 @@ def audit_gguf(path: str, identity=None) -> list[Finding]:
     if template:
         findings.extend(scan_jinja_template(template, file=path))
     findings.extend(_scan_metadata_values(g, path))
+
+    # --- prompt-injection lexicon (TPL-001, mission 14) ---
+    # Template-FAMILY keys (anything with "template" in the name — chat
+    # template and re-pack variants) are instructions to the model: sweep
+    # for override/concealment/exfil idioms that GGUF-007 (SSTI gadgets)
+    # and GGUF-008 (URLs) do not cover. Lures stay with GGUF-007/008 here
+    # (no double-firing); the lexicon fires on standalone template files
+    # via template_audit.py.
+    injection_texts = [
+        (key, value) for key, value in g.kv.items()
+        if "template" in key.lower() and isinstance(value, str)
+    ]
+    findings.extend(scan_injection(injection_texts, path))
 
     # --- invisible-Unicode sweep (GGUF-009) ---
     # Same exclusion rule as _scan_metadata_values: tokenizer.chat_template

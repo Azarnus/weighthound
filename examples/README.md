@@ -27,9 +27,12 @@ law applies to examples too). What each demonstrates:
 | `nested_pickle` | pickle stream hidden inside a bytes operand | PICKLE-001, PICKLE-002 |
 | `hostile_template` | Jinja2 SSTI gadget pipe in `chat_template` | GGUF-007 |
 | `url_metadata` | download lure / URL in GGUF metadata (LOW) | GGUF-008 |
-| `stego_bidi` | BiDi override hidden in the chat template | GGUF-009 |
+| `stego_bidi` | BiDi override hidden in the chat template | GGUF-009, TPL-001 |
 | `stego_tags` | tag-character run spelling "exfil data" (decoded in evidence) | GGUF-009 |
 | `tail_pe` | synthetic PE structure smuggled past the last tensor | GGUF-010 |
+| `injection` | prompt-injection instruction in the chat template | TPL-001 |
+| `py_dropper` | trust_remote_code dropper: fetch + decode + exec | PY-002, PY-003, PY-005 |
+| `Modelfile_evil` | Modelfile: injection + `curl\|sh` + exfil URL | TPL-001, TPL-002, TPL-003 |
 | `evil_meta` | URL lure in safetensors `__metadata__` (LOW) | ST-004 |
 | `bad_offsets` | tensor offsets beyond end of file | ST-002 |
 | `onnx_evil_meta` | download-and-execute in ONNX `doc_string` | ONNX-004 |

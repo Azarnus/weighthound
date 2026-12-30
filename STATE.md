@@ -305,6 +305,10 @@ this project starts here.
     `fc2db6b`; its py3.13/3.14 legs were still queued at writing
     time. The macOS limitation is now user-facing, not just an
     internal record.
+    Update 2026-12-30: run 52614307732 (`e791924`) — macos py3.11
+    **SUCCESS** (first completion ever, 12th attempt) + py3.14
+    success; py3.12/3.13 cancelled. Capacity remains unstable;
+    README footnote updated with the first-green data point.
     **Post-publication integrity check (2026-12-29):** the wheel was
     downloaded from files.pythonhosted.org and `diff -r`'d against the
     `v0.2.0` tag source → **identical**; METADATA `Version: 0.2.0`;

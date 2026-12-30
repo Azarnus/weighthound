@@ -137,7 +137,7 @@ Python 3.11–3.14**. Platform-specific behavior (Windows console
 encoding guards, pickle `GLOBAL` platform aliases like `posix.system`
 vs `nt.system`) is exercised on real runners, not just simulated.
 
-Verified status as of 2026-12-29:
+Verified status as of 2026-12-30:
 
 | Platform | py3.11 | py3.12 | py3.13 | py3.14 |
 |---|---|---|---|---|
@@ -152,10 +152,12 @@ capacity crunch, reported since at least Nov 2026 — community
 discussions [#212075](https://github.com/orgs/community/discussions/212075)
 and [#214411](https://github.com/orgs/community/discussions/214411)).
 The CI serializes the macOS jobs (`max-parallel: 1`) so each Python
-version gets its own queue window, but the py3.11 leg has repeatedly
-been blocked by capacity. The suite itself passes on macOS (three
-Python versions), and weighthound is pure-stdlib Python that runs
-anywhere Python ≥ 3.11 runs.
+version gets its own queue window. The py3.11 leg was blocked by
+capacity in 11 of 12 attempts — it finally completed **green** on
+2026-12-30 (run 52614307732), so the cell can pass; what is scarce
+is runner availability, not code. The suite passes on macOS across
+three Python versions, and weighthound is pure-stdlib Python that
+runs anywhere Python ≥ 3.11 runs.
 
 Note: runs on the [Actions page](https://github.com/Azarnus/weighthound/actions)
 may show a red "failure" status purely from these queue cancellations —

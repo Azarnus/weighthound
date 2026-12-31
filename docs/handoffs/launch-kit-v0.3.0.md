@@ -4,6 +4,41 @@ Created 2026-12-31 after the v0.3.0 release. These blocks are for the
 few things that need a logged-in browser session (the agent's GitHub MCP
 access has no release/repo-metadata tools). Everything else is done.
 
+## 0. Owner checklist (in order)
+
+**Storefront first — before any traffic (≈15 min):**
+- [ ] 1. Repo description + homepage + topics — §1 below
+       (github.com/Azarnus/weighthound/settings)
+- [ ] 2. GitHub Release v0.3.0 — §2 below
+       (github.com/Azarnus/weighthound/releases/new, target tag v0.3.0)
+- [ ] 3. Optional: backfill Releases for v0.2.0 and v0.1.0
+
+**Account readiness (before posting anywhere):**
+- [ ] 4. Reddit: check your account's karma/age — r/LocalLLaMA and
+       friends auto-remove posts from throwaway accounts. If thin,
+       comment usefully in a few threads first.
+- [ ] 5. HN account exists (Show HN works from any account; a little
+       history helps). Read the Show HN guidelines once:
+       news.ycombinator.com/newsguidelines.html
+- [ ] 6. dev.to (or Hashnode) account created.
+
+**Launch wave (agent drafts, owner posts):**
+- [ ] 7. Show HN — weekday 13:00–16:00 UTC (suggested: Tue Jan 6 or
+       Wed Jan 7). Block 2–3 h afterwards to answer comments (HN
+       threads live or die in the first hours; author replies matter).
+- [ ] 8. dev.to article published (same week, a day after HN).
+- [ ] 9. r/LocalLLaMA post (respect self-promo norms: problem first,
+       link last; stay in the comments).
+
+**Week after:**
+- [ ] 10. Awesome-list PRs (awesome-python, awesome-security,
+       LLM-security lists) — agent prepares exact text/diff, owner
+       clicks through the fork → edit → PR flow.
+- [ ] 11. Wave-2 subreddits (r/MachineLearning, r/Python Showoff
+       Saturday, r/netsec, r/programming) — different angles.
+- [ ] 12. Watch the repo's Issues; security tools attract questions —
+       fast, kind answers are marketing.
+
 ## 1. Repo description + topics (Settings → General)
 
 **Description** (paste as-is):

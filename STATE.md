@@ -413,6 +413,13 @@ this project starts here.
    refreshed (222 tests, gate table, generalized macOS footnote).
    Mission file: mission-14-tier2-python-template.md (RELEASE SHIPPED
    section, actual outputs pasted).
+   **Launch status (2026-12-31): storefront 100% — API-verified.**
+   Repo description + homepage (→ PyPI) + 16 topics (onnx typo fixed);
+   GitHub Release v0.3.0 live with clean body (checksums + CHANGELOG);
+   README badges; PyPI 0.3.0 default for all installs. Next: owner
+   picks a Show HN day (suggested Tue Jan 6 / Wed Jan 7, 13:00–16:00
+   UTC) — agent drafts HN post + dev.to article + r/LocalLLaMA post.
+   Checklist + paste-ready blocks: docs/handoffs/launch-kit-v0.3.0.md.
 6. **scan-repo datasets fast-follow:** `/api/datasets/` has the same
    response shape; ship once empirically verified (format-knowledge policy).
 7. Later, by demand: SARIF output / GitHub Action for CI integration;

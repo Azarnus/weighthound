@@ -7,14 +7,15 @@ access has no release/repo-metadata tools). Everything else is done.
 ## 0. Owner checklist (in order)
 
 **Storefront first — before any traffic (≈15 min):**
-- [ ] 1. Repo description + homepage + topics — §1 below
-       (github.com/Azarnus/weighthound/settings)
-- [ ] 2. GitHub Release v0.3.0 — §2 below
-       (github.com/Azarnus/weighthound/releases/new, target tag v0.3.0)
-- [ ] 2b. **FIX the v0.3.0 release body** (first paste included the
-       fence wrapper + §3 plan text): Releases → v0.3.0 → ⋯ → Edit
-       release → replace everything with the clean body from §2 →
-       Update release
+- [x] 1. Repo description + homepage + topics — **DONE 2026-12-31,
+       API-verified** (description ✓, homepage → PyPI ✓, 16 topics ✓
+       incl. the `onmx`→`onnx` typo fix; note: the repo API caches for
+       a few minutes — verify against the homepage HTML if confused)
+- [x] 2. GitHub Release v0.3.0 — **DONE 2026-12-31** (live, not
+       draft/prerelease)
+- [x] 2b. Release body fix — **DONE** (fence wrapper + §3 text
+       removed; closing sh-fence restored; API-verified: 1863 chars,
+       2 fence lines, checksums + CHANGELOG link intact)
 - [x] 3. ~~Backfill Releases for v0.2.0 and v0.1.0~~ — **SKIPPED**
        (owner decision 2026-12-31, agreed: PyPI serves the latest by
        default; nobody installs old versions; tags + CHANGELOG already

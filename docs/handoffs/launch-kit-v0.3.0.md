@@ -11,7 +11,14 @@ access has no release/repo-metadata tools). Everything else is done.
        (github.com/Azarnus/weighthound/settings)
 - [ ] 2. GitHub Release v0.3.0 — §2 below
        (github.com/Azarnus/weighthound/releases/new, target tag v0.3.0)
-- [ ] 3. Optional: backfill Releases for v0.2.0 and v0.1.0
+- [ ] 2b. **FIX the v0.3.0 release body** (first paste included the
+       fence wrapper + §3 plan text): Releases → v0.3.0 → ⋯ → Edit
+       release → replace everything with the clean body from §2 →
+       Update release
+- [x] 3. ~~Backfill Releases for v0.2.0 and v0.1.0~~ — **SKIPPED**
+       (owner decision 2026-12-31, agreed: PyPI serves the latest by
+       default; nobody installs old versions; tags + CHANGELOG already
+       preserve the history)
 
 **Account readiness (before posting anywhere):**
 - [ ] 4. Reddit: check your account's karma/age — r/LocalLLaMA and
@@ -39,7 +46,13 @@ access has no release/repo-metadata tools). Everything else is done.
 - [ ] 12. Watch the repo's Issues; security tools attract questions —
        fast, kind answers are marketing.
 
-## 1. Repo description + topics (Settings → General)
+## 1. Repo description + topics (homepage ⚙️ gear — NOT in Settings)
+
+Location (corrected 2026-12-31 — earlier note said "Settings →
+General", which is wrong; the fields are not on the settings page):
+repo **homepage** → the **About** block under the repo name → the
+small **⚙️ gear icon** at its right edge → dialog with Description,
+Website, and Topics fields.
 
 **Description** (paste as-is):
 
@@ -60,7 +73,15 @@ security static-analysis malware-detection supply-chain-security gguf safetensor
 Tag: `v0.3.0` (already pushed — select it as the target).
 Title: `v0.3.0 — Tier 2: Python + template audits`
 
-Body (paste as-is):
+> **PASTE HYGIENE (2026-12-31 incident):** the first published body
+> accidentally included the ```markdown fence line AND the §3 plan
+> text below it — the release rendered as one giant code block with
+> internal planning notes on a public page. Fixed by re-pasting. Rule:
+> copy ONLY the text strictly between the fences below — never the
+> fence lines themselves, never anything after the closing fence.
+> (To edit an existing release: Releases → v0.3.0 → ⋯ → Edit release.)
+
+Body (paste everything INSIDE this block):
 
 ```markdown
 **54 static security checks** for open-weight model files — without ever

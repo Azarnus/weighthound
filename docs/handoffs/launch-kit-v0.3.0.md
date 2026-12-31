@@ -1,0 +1,111 @@
+# Launch kit — v0.3.0 (paste-ready blocks)
+
+Created 2026-12-31 after the v0.3.0 release. These blocks are for the
+few things that need a logged-in browser session (the agent's GitHub MCP
+access has no release/repo-metadata tools). Everything else is done.
+
+## 1. Repo description + topics (Settings → General)
+
+**Description** (paste as-is):
+
+```
+Static security auditor for open-weight model files — GGUF, safetensors, pickle, ONNX, HDF5 — plus Ollama store integrity and Hugging Face repo scanning. Detects malicious content without ever loading or executing a model. Zero dependencies, CLI + HTML report.
+```
+
+**Homepage field:** `https://pypi.org/project/weighthound/`
+
+**Topics** (paste one per line or space-separated; GitHub max 20):
+
+```
+security static-analysis malware-detection supply-chain-security gguf safetensors pytorch huggingface ollama onnx hdf5 llm-security model-scanning cli python security-tools
+```
+
+## 2. GitHub Release for v0.3.0 (Releases → Draft new release)
+
+Tag: `v0.3.0` (already pushed — select it as the target).
+Title: `v0.3.0 — Tier 2: Python + template audits`
+
+Body (paste as-is):
+
+```markdown
+**54 static security checks** for open-weight model files — without ever
+loading or executing a model. Pure-stdlib Python, zero dependencies, MIT.
+
+```sh
+uv tool install weighthound     # or: pipx install weighthound / pip install weighthound
+weighthound demo                # 60-second self-demo: inert fixtures, nothing executed
+```
+
+### What's new in 0.3.0
+
+- **Tier 2 — `trust_remote_code` Python audit (PY-001..008):** token-level
+  lexical analysis of `.py` files (stdlib `tokenize`, never an executor):
+  shell/exec primitives, download-and-execute, exec of decoded bytes,
+  subprocess, sandbox-escape idioms, persistence writes, literal eval,
+  unparseable source. Benign torch-style modeling code stays clean.
+- **Tier 2 — template/prompt-file audit (TPL-001..004):** Modelfile /
+  `.template` / `.system` files — prompt-injection idioms (also fires on
+  GGUF chat templates), curl|sh strings, URL/base64 lures, invisible-
+  Unicode stego over the whole file. Templates are never rendered.
+- **Leftover-bytes carving + entropy (GGUF-010/ST-007):** verified
+  PE/ELF/Mach-O/ZIP magics and high-entropy runs in the bytes no parser
+  claims (tails + inter-tensor gaps).
+- **Range-lite `scan-repo` (REPO-005):** over-cap GGUF/safetensors files
+  are no longer a blind spot — head+tail 4 MiB windows via HTTP Range →
+  sparse declared-size proxy → the same audits (~8 MiB for a file of any
+  size). Proxied files are honestly marked never-hash-verified.
+- **Defect W1 fix:** malicious-pickle fixtures (and the committed example
+  reports) are now byte-identical on every platform — Windows CI green.
+
+Suite: 222 tests, 3 OSes × py3.11–3.14 in CI. Full history:
+[CHANGELOG](https://github.com/Azarnus/weighthound/blob/main/CHANGELOG.md).
+
+**PyPI checksums (sha256):**
+- `weighthound-0.3.0-py3-none-any.whl` — `1f010a573a068e187bfe8ef2fb5b21b80193d2233281410f8b3c9a1ef499b157`
+- `weighthound-0.3.0.tar.gz` — `4d78440d0d6b1c5df1b483217fd721da87203a7a601a2062dfa28183bcaebfc5`
+```
+
+Optional: backfill `v0.2.0` (2026-12-29: first PyPI release — formats GGUF/
+pickle/safetensors/ONNX/HDF5, ollama-verify, scan-repo, HTML reports, 42
+checks) and `v0.1.0` the same way so the Releases page tells the whole story.
+
+## 3. Channel plan (priority order)
+
+### This week — the launch wave (owner posts; agent drafts)
+
+1. **Show HN** (biggest single lever for a dev/security tool).
+   Timing: weekday 13:00–16:00 UTC (Tue–Thu). NOT on a holiday.
+   Title draft: "Show HN: Weighthound – a static auditor for malicious
+   ML model files that never executes them".
+   Angle that works on HN: the *never-execute* design + the self-
+   explaining check registry + the zero-deps stance + the W1 story
+   (Windows CI caught a real cross-platform determinism bug).
+2. **Launch article** on dev.to/Hashnode (same text can cross-post):
+   story-driven — "Your .safetensors file can own your laptop. Here's
+   how to check it without running it." Pickle-RCE history, the GGUF
+   CVE class, prompt injection, and the three-layer answer (parse-only
+   auditing, carve the undeclared bytes, hash-verify the store).
+3. **r/LocalLLaMA** — the Ollama-store-audit angle lands here directly
+   ("your Ollama store can be tampered with; re-hash it in 52 s").
+   Respect their self-promo norms: lead with the problem + lessons,
+   link last.
+
+### Following weeks — compounding
+
+4. **Awesome-list PRs:** awesome-python, awesome-security, LLM-security
+   lists, Hugging Face ecosystem lists. Each is a permanent referral.
+5. **Positioning page/README section** — "complements, not replaces"
+   (modelscan / weightprobe / weightguard landscape); good for SEO on
+   "malware scanner huggingface models" and establishes credibility.
+6. **Wave 2 Reddit:** r/MachineLearning, r/Python (Showoff Saturday),
+   r/netsec, r/programming — different angles, not the same text.
+7. **Roadmap lever:** a GitHub Action ("scan your model repo on push")
+   turns users into distributors — already on the roadmap.
+
+### Standing
+
+- README now carries badges (PyPI/Python/license/zero-deps). The live CI
+  badge was deliberately skipped: macOS capacity cancellations would
+  flicker it red and hurt conversion (Testing & CI explains why).
+- One subtle "if this saved you, star the repo" line can be added to the
+  README footer if the owner wants.

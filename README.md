@@ -1,5 +1,10 @@
 # weighthound
 
+[![PyPI](https://img.shields.io/pypi/v/weighthound)](https://pypi.org/project/weighthound/)
+[![Python](https://img.shields.io/pypi/pyversions/weighthound)](https://pypi.org/project/weighthound/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Zero deps](https://img.shields.io/badge/deps-0-success)](#)
+
 **Static security auditor for open-weight model files.** It reads bytes —
 never loads, unpickles, or executes anything. No model ever runs on your
 machine because of weighthound.
